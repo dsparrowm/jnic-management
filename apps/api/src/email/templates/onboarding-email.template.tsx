@@ -15,6 +15,10 @@ export interface OnboardingEmailTemplateProps {
   link: string;
   expiresHours?: number;
   supportEmail?: string;
+  heading?: string;
+  body?: string;
+  buttonLabel?: string;
+  expiryNote?: string;
 }
 
 /** JNIC-branded onboarding invite — navy + gold tokens from context/ui-context.md */
@@ -23,6 +27,10 @@ export function OnboardingEmailTemplate({
   link,
   expiresHours = 48,
   supportEmail = "support@jnic.org",
+  heading = "You're invited",
+  body = "An administrator has created your pastor account on the Jubilee Nation Leadership & Operations Platform. Use the button below to set your password and activate your account.",
+  buttonLabel = "Set your password",
+  expiryNote,
 }: OnboardingEmailTemplateProps) {
   return (
     <Html>
@@ -36,26 +44,26 @@ export function OnboardingEmailTemplate({
           </Section>
 
           <Section style={card}>
-            <Heading style={h1}>You&apos;re invited</Heading>
+            <Heading style={h1}>{heading}</Heading>
 
             <Text style={text}>Hello {name},</Text>
 
-            <Text style={text}>
-              An administrator has created your pastor account on the Jubilee Nation Leadership &
-              Operations Platform. Use the button below to set your password and activate your
-              account.
-            </Text>
+            <Text style={text}>{body}</Text>
 
             <Section style={buttonContainer}>
               <Button style={button} href={link}>
-                Set your password
+                {buttonLabel}
               </Button>
             </Section>
 
             <Section style={infoBox}>
               <Text style={infoText}>
-                This link expires in <strong>{expiresHours} hours</strong>. If it expires, ask your
-                administrator to resend the invitation from the Pastors directory.
+                {expiryNote ?? (
+                  <>
+                    This link expires in <strong>{expiresHours} hours</strong>. If it expires, ask your
+                    administrator to resend the invitation from the Pastors directory.
+                  </>
+                )}
               </Text>
             </Section>
 

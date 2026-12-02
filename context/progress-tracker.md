@@ -560,3 +560,9 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - `PersonnelAppraisal` (period MID_YEAR|YEAR_END, year, subject → User, score 1-5, strengths/development/recommendation, draft vs submitted) + `/appraisals` API — upsert on (subject, period, year), list, update, counts.
 - Access: admin, HR leadership, Records and Appraisal desk head/deputy.
 - `GET /appraisals/counts` — non-identifying totals ("Appraisals completed" feeds D-report fields); `GET /appraisals/my-access` drives mobile visibility; `/appraisals` screen + HR desk entry.
+
+### Production launch hardening — auth recovery + push delivery (2026-12-02)
+
+- Password recovery: `POST /auth/forgot-password` always accepts known/unknown emails, issues a two-hour secure token, and sends a branded reset email; `/reset-password/[token]` reuses the password-setup flow. Completing the flow now revokes all existing refresh tokens before signing the user in.
+- Push delivery: `PushDevice` model + migration `20261202130000_push_devices`; mobile devices register tokens through `POST /notifications/devices` and can unregister through `DELETE /notifications/devices/:token`.
+- `PushNotificationsService` sends Expo push messages in batches and disables tokens when Expo reports `DeviceNotRegistered`. Weekly reminder, rollup-forwarded, and feedback notifications now fan out to registered devices as pushes as well as in-app notifications.

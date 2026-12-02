@@ -198,6 +198,7 @@ export class OnboardingService {
         onboardingTokenExpiry: null,
       },
     });
+    await this.prisma.refreshToken.deleteMany({ where: { userId: user.id } });
 
     return this.authService.issueTokens(activated);
   }

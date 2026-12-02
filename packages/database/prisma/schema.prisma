@@ -163,6 +163,7 @@ model User {
   feedbackSent             Feedback[]                @relation("FeedbackFrom")
   feedbackReceived         Feedback[]                @relation("FeedbackTo")
   notifications            Notification[]
+  pushDevices              PushDevice[]
   orgChangeRequests        OrgChangeRequest[]        @relation("OrgChangeRequestedBy")
   orgChangeReviews         OrgChangeRequest[]        @relation("OrgChangeReviewedBy")
   summaryApprovals         MonthlySummary[]          @relation("SummaryApprovedBy")
@@ -438,6 +439,20 @@ model Notification {
   createdAt DateTime         @default(now())
 
   @@index([userId, readAt])
+}
+
+model PushDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String    @unique
+  platform   String
+  disabledAt DateTime?
+  lastSeenAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 model RefreshToken {

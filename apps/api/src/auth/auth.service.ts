@@ -6,6 +6,8 @@ import * as bcrypt from "bcrypt";
 import { randomBytes } from "crypto";
 import { hashToken } from "../common/hash-token";
 import { PrismaService } from "../prisma/prisma.service";
+import { EmailService } from "../email/email.service";
+import { getWebAppUrl } from "../common/web-origin";
 import { AuthResponse, AuthUser, TokenPair } from "../common/auth.types";
 import { toAuthUser } from "../common/user.mapper";
 import {
@@ -19,6 +21,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly emailService: EmailService,
   ) {}
 
   async login(email: string, password: string): Promise<AuthResponse> {
@@ -61,6 +64,26 @@ export class AuthService {
 
     await this.prisma.refreshToken.delete({ where: { id: stored.id } });
     return this.issueTokens(stored.user);
+  }
+
+  async forgotPassword(email: string): Promise<{ accepted: true }> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user || user.status === "DEACTIVATED") {
+      return { accepted: true };
+    }
+
+    const token = randomBytes(32).toString("hex");
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        onboardingToken: hashToken(token),
+        onboardingTokenExpiry: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      },
+    });
+
+    const link = `${getWebAppUrl()}/reset-password/${encodeURIComponent(token)}`;
+    await this.emailService.sendPasswordResetEmail(user.email, user.name, link);
+    return { accepted: true };
   }
 
   async logout(refreshToken: string): Promise<void> {

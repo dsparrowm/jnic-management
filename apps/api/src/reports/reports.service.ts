@@ -36,6 +36,7 @@ import {
   zonalSeatId,
 } from "../common/scope-seats";
 import { EmailService } from "../email/email.service";
+import { PushNotificationsService } from "../notifications/push-notifications.service";
 import { getWebAppUrl } from "../common/web-origin";
 import { PrismaService } from "../prisma/prisma.service";
 import { ListWeeklyReportsDto } from "./dto/list-weekly-reports.dto";
@@ -78,6 +79,7 @@ export class ReportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly pushService: PushNotificationsService,
   ) {}
 
   private assertWeeklyReportSubmitter(user: AuthUser): string {
@@ -298,18 +300,26 @@ export class ReportsService {
     fromName: string,
   ): Promise<void> {
     const weekLabel = formatWeekEndingLabel(weekOf);
+    const title = `${scopeLabel} report forwarded`;
+    const body = `${fromName} forwarded the weekly report for week ending ${weekLabel}.`;
     await Promise.all(
       recipients.map((recipient) =>
         this.prisma.notification.create({
           data: {
             userId: recipient.id,
             type: NotificationType.ROLLUP_FORWARDED,
-            title: `${scopeLabel} report forwarded`,
-            body: `${fromName} forwarded the weekly report for week ending ${weekLabel}.`,
+            title,
+            body,
             metadata: { weekOf, scopeLabel },
           },
         }),
       ),
+    );
+    await this.pushService.sendToUsers(
+      recipients.map((recipient) => recipient.id),
+      title,
+      body,
+      { weekOf, scopeLabel },
     );
   }
 
@@ -2403,22 +2413,29 @@ export class ReportsService {
     });
 
     const isReply = Boolean(dto.replyToId);
+    const notificationTitle = isReply
+      ? `Reply on ${report.branch.name}`
+      : `Feedback on ${report.branch.name}`;
+    const notificationBody = isReply
+      ? `${user.name} replied on the weekly report thread.`
+      : `${user.name} left feedback on your weekly report.`;
     await this.prisma.notification.create({
       data: {
         userId: toUserId,
         type: NotificationType.FEEDBACK_RECEIVED,
-        title: isReply
-          ? `Reply on ${report.branch.name}`
-          : `Feedback on ${report.branch.name}`,
-        body: isReply
-          ? `${user.name} replied on the weekly report thread.`
-          : `${user.name} left feedback on your weekly report.`,
+        title: notificationTitle,
+        body: notificationBody,
         metadata: {
           reportId: report.id,
           feedbackId: feedback.id,
           branchId: report.branchId,
         },
       },
+    });
+    await this.pushService.sendToUsers([toUserId], notificationTitle, notificationBody, {
+      reportId: report.id,
+      feedbackId: feedback.id,
+      branchId: report.branchId,
     });
 
     const weekLabel = formatReportDate(report.weekOf);

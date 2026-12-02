@@ -21,7 +21,13 @@ function formatExpiry(iso: string): string {
   }
 }
 
-export function OnboardPasswordForm({ token }: { token: string }) {
+export function OnboardPasswordForm({
+  token,
+  mode = "onboard",
+}: {
+  token: string;
+  mode?: "onboard" | "reset";
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -101,8 +107,12 @@ export function OnboardPasswordForm({ token }: { token: string }) {
   if (error && !email) {
     return (
       <AuthCard
-        title="Invitation unavailable"
-        subtitle="This onboarding link is invalid or has expired. Ask your administrator to resend the invitation from the Pastors directory."
+        title={mode === "reset" ? "Reset link unavailable" : "Invitation unavailable"}
+        subtitle={
+          mode === "reset"
+            ? "This password reset link is invalid or has expired. Request a new reset link from the sign-in screen."
+            : "This onboarding link is invalid or has expired. Ask your administrator to resend the invitation from the Pastors directory."
+        }
       >
         <p className="text-sm text-destructive">{error}</p>
       </AuthCard>
@@ -111,8 +121,12 @@ export function OnboardPasswordForm({ token }: { token: string }) {
 
   return (
     <AuthCard
-      title={`Welcome, ${name}`}
-      subtitle="Create a password to activate your JNLOP pastor account."
+      title={mode === "reset" ? "Choose a new password" : `Welcome, ${name}`}
+      subtitle={
+        mode === "reset"
+          ? "Enter a new password for your JNLOP account. Existing sessions will be signed out."
+          : "Create a password to activate your JNLOP pastor account."
+      }
     >
       <div className="mb-5 space-y-1 rounded-lg border border-border bg-muted/40 p-4 text-sm">
         <p className="text-muted-foreground">
@@ -160,10 +174,10 @@ export function OnboardPasswordForm({ token }: { token: string }) {
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Activating account…
+              Saving password…
             </>
           ) : (
-            "Set password & continue"
+            "Save password & continue"
           )}
         </Button>
       </form>

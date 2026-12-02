@@ -8,7 +8,7 @@ import {
 import { Throttle } from "@nestjs/throttler";
 import { Public } from "../common/decorators/public.decorator";
 import { AuthService } from "./auth.service";
-import { LoginDto, RefreshDto } from "./dto/auth.dto";
+import { ForgotPasswordDto, LoginDto, RefreshDto } from "./dto/auth.dto";
 
 const AUTH_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 
@@ -36,6 +36,13 @@ export class AuthController {
       }
       throw new UnauthorizedException("Login failed");
     }
+  }
+
+  @Public()
+  @Post("forgot-password")
+  @HttpCode(202)
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email.trim().toLowerCase());
   }
 
   @Public()

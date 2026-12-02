@@ -13,3 +13,8 @@ export class RefreshDto {
   @IsString()
   refreshToken!: string;
 }
+
+export class ForgotPasswordDto {
+  @IsEmail()
+  email!: string;
+}

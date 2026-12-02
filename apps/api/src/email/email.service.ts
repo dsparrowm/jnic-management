@@ -107,6 +107,36 @@ export class EmailService {
     });
   }
 
+  async sendPasswordResetEmail(to: string, name: string, link: string): Promise<void> {
+    if (!this.isConfigured()) {
+      const message = `RESEND_API_KEY not set — password reset link for ${to}: ${link}`;
+      if (process.env.NODE_ENV === "development") {
+        this.logger.warn(message);
+        return;
+      }
+      throw new InternalServerErrorException("Email service is not configured");
+    }
+
+    const html = await render(
+      createElement(OnboardingEmailTemplate, {
+        name,
+        link,
+        expiresHours: 2,
+        heading: "Reset your password",
+        body: "We received a request to reset the password for your JNLOP account. Use the button below to choose a new password. If you did not request this, you can safely ignore this email.",
+        buttonLabel: "Reset password",
+        expiryNote: "This link expires in 2 hours. After resetting your password, all existing sign-in sessions will be signed out.",
+        supportEmail: this.getSupportEmail(),
+      }),
+    );
+
+    await this.sendEmail({
+      to,
+      subject: "Reset your JNLOP password",
+      html,
+    });
+  }
+
   async sendFeedbackNotification(
     to: string,
     recipientName: string,

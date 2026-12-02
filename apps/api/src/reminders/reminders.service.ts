@@ -7,6 +7,7 @@ import {
   SummaryScopeType,
 } from "@repo/database";
 import { PrismaService } from "../prisma/prisma.service";
+import { PushNotificationsService } from "../notifications/push-notifications.service";
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -25,7 +26,10 @@ function mondayOf(date: Date) {
 export class RemindersService {
   private readonly logger = new Logger(RemindersService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pushService: PushNotificationsService,
+  ) {}
 
   /** Mon 11:00 — B1 weekly reports are due at noon; nudge unfilled branch pastors. */
   @Cron("0 11 * * 1")
@@ -138,6 +142,11 @@ export class RemindersService {
       }));
     if (data.length > 0) {
       await this.prisma.notification.createMany({ data });
+      await this.pushService.sendToUsers(
+        data.map((item) => item.userId),
+        title,
+        body,
+      );
     }
   }
 }
