@@ -565,3 +565,4 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 
 - Optional home branches no longer populate lower acting seats merely through branch ancestry: zonal pastors keep `districtId` null unless explicitly seated there, state pastors keep zone/district seats null unless explicitly seated, and regional pastors retain an optional `branchId` without lower seats.
 - Added `apps/api/src/common/org-assignment.spec.ts` coverage for zonal/state/regional home branches and explicit acting seats.
+- `RolesGuard` now honors acting scope seats for scope-pastor routes: a higher pastor carrying the relevant lower `districtId`/`zoneId`/`stateId` passes the coarse role gate, while the report service still enforces the exact scope. Added `apps/api/src/common/roles-guard.spec.ts`.
