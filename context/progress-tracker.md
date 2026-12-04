@@ -560,3 +560,8 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - `PersonnelAppraisal` (period MID_YEAR|YEAR_END, year, subject → User, score 1-5, strengths/development/recommendation, draft vs submitted) + `/appraisals` API — upsert on (subject, period, year), list, update, counts.
 - Access: admin, HR leadership, Records and Appraisal desk head/deputy.
 - `GET /appraisals/counts` — non-identifying totals ("Appraisals completed" feeds D-report fields); `GET /appraisals/my-access` drives mobile visibility; `/appraisals` screen + HR desk entry.
+
+### Home-branch scope fix (2026-12-04)
+
+- Optional home branches no longer populate lower acting seats merely through branch ancestry: zonal pastors keep `districtId` null unless explicitly seated there, state pastors keep zone/district seats null unless explicitly seated, and regional pastors retain an optional `branchId` without lower seats.
+- Added `apps/api/src/common/org-assignment.spec.ts` coverage for zonal/state/regional home branches and explicit acting seats.

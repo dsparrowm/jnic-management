@@ -22,6 +22,9 @@ export async function resolveAndValidateOrgAssignment(
   let zoneId = input.zoneId?.trim() || null;
   let districtId = input.districtId?.trim() || null;
   let branchId = input.branchId?.trim() || null;
+  const requestedStateId = stateId;
+  const requestedZoneId = zoneId;
+  const requestedDistrictId = districtId;
 
   if (branchId) {
     const branch = await prisma.branch.findUnique({
@@ -110,27 +113,23 @@ export async function resolveAndValidateOrgAssignment(
   }
 
   if (role === Role.REGIONAL_PASTOR) {
-    stateId = null;
-    zoneId = null;
-    districtId = null;
-    branchId = null;
+    // A home branch does not make the regional pastor an acting state/zone/
+    // district pastor. Lower seats survive only when explicitly requested.
+    stateId = requestedStateId;
+    zoneId = requestedZoneId;
+    districtId = requestedDistrictId;
   }
 
-  if (role === Role.STATE_PASTOR && !input.zoneId?.trim() && !districtId && !branchId) {
-    zoneId = null;
-    districtId = null;
+  if (role === Role.STATE_PASTOR) {
+    // The branch may supply the required state seat, but its zone/district
+    // ancestry is not an acting seat unless one was explicitly requested.
+    zoneId = requestedZoneId ?? (requestedDistrictId ? zoneId : null);
+    districtId = requestedDistrictId;
   }
 
-  if (
-    (role === Role.STATE_PASTOR || role === Role.ZONAL_PASTOR || role === Role.REGIONAL_PASTOR) &&
-    !branchId
-  ) {
+  if (role === Role.ZONAL_PASTOR && !requestedDistrictId) {
+    // A home branch's district ancestry is not an acting district seat.
     districtId = null;
-    branchId = null;
-  }
-
-  if (role === Role.DISTRICT_PASTOR && !branchId) {
-    branchId = null;
   }
 
   return { regionId, stateId, zoneId, districtId, branchId };
