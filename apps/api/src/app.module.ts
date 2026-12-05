@@ -8,8 +8,10 @@ import { AppraisalsModule } from "./appraisals/appraisals.module";
 import { AuthModule } from "./auth/auth.module";
 import { CasesModule } from "./cases/cases.module";
 import { ChatModule } from "./chat/chat.module";
+import { CouncilModule } from "./council/council.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { DirectoratesModule } from "./directorates/directorates.module";
+import { EscalationsModule } from "./escalations/escalations.module";
 import { FilesModule } from "./files/files.module";
 import { HealthModule } from "./health/health.module";
 import { NotificationsModule } from "./notifications/notifications.module";
@@ -17,6 +19,7 @@ import { OnboardingModule } from "./onboarding/onboarding.module";
 import { OrgModule } from "./org/org.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RemindersModule } from "./reminders/reminders.module";
+import { ReportingFollowupsModule } from "./reporting-followups/reporting-followups.module";
 import { ReportsModule } from "./reports/reports.module";
 import { ReportTemplatesModule } from "./report-templates/report-templates.module";
 import { SummariesModule } from "./summaries/summaries.module";
@@ -40,8 +43,10 @@ import { RolesGuard } from "./common/guards/roles.guard";
     CasesModule,
     AppraisalsModule,
     ChatModule,
+    CouncilModule,
     DashboardModule,
     DirectoratesModule,
+    EscalationsModule,
     OnboardingModule,
     OrgModule,
     FilesModule,
@@ -50,6 +55,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     NotificationsModule,
     SummariesModule,
     RemindersModule,
+    ReportingFollowupsModule,
     UsersModule,
   ],
   providers: [

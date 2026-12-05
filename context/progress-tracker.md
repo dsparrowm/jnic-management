@@ -592,3 +592,49 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - API responses explicitly classify each row as `own` or `incoming`; mobile groups Monthly reports into `Your territory` and `Incoming filings`, with read-only detail review sheets and no inappropriate filing action on incoming scopes.
 - State/regional branch coverage now counts zone-less branches correctly.
 - Backend tests 29/29 pass; API/mobile typechecks pass; Android emulator verification passed across zonal, state, regional and HQ accounts in dark/light themes. Detailed evidence: `context/production-readiness-critical-flows.md` item 3.
+
+### Complete B4 management-document fields (2026-12-05)
+
+- `MonthlySummary` now persists the complete pastor-authored B4 inputs: new members, outreach/church-planting narrative, pastor transfers/vacancies, personnel movement, structured welfare counts and notes, challenges, HQ support requests, confidential sensitive matters, and next-quarter plans.
+- Mobile filing groups the inputs by purpose so the form remains understandable, keeps computed attendance/finance automatic, separates confidential matters, and reviews the same grouped content in detail sheets.
+- Migration `20261205150000_complete_b4_fields`; backend tests 31/31 pass; API/mobile typechecks pass; full Android emulator filing/review verification passed. Detailed evidence: `context/production-readiness-critical-flows.md` item 4.
+
+### Territorial escalation care queue (2026-12-05)
+
+- Weekly pastoral issues and prayer/support requests now generate `TerritorialEscalation` work items automatically, including lazy backfill for legacy reports.
+- Items route to the nearest manned district/zone/state/region/HQ level; only the owning territorial pastor can act, while HQ retains final-authority intervention. Branch owners and prior actors can follow outcomes read-only.
+- Actions implemented: acknowledge, resolve with required note, close, and escalate upward with notification to the receiving level.
+- Mobile Reports exposes a clear `Territorial care` entry and care queue with Open/Closed/All filters plus keyboard-safe action sheets.
+- Migration `20261205170000_territorial_escalations`; backend tests 35/35 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 5.
+
+### Reporting follow-up lifecycle (2026-12-05)
+
+- Added `ReportingFollowup` accountability rows for weekly B1 and monthly B4 filings, with due/late/acknowledged/escalated/closed lifecycle state and automatic closure when the required filing is submitted.
+- Weekly deadlines use Monday 12:00 Africa/Lagos and monthly B4 deadlines use the 7th after month-end; lifecycle sync runs hourly and ownership routes to the next manned territorial supervisor.
+- Follow-up owners can acknowledge, escalate upward with notification, or manually close only with an explanation; responsible pastors and prior actors retain read-only visibility while HQ retains final authority.
+- Corrected reminder alignment: weekly reminders use the Sunday `weekOf` key and B4 reminders target the completed previous month. Monthly B4 filing is backend-blocked before month-end.
+- Mobile Reports exposes a clear `Reporting follow-up` queue; Monthly reports default to the latest completed month, distinguish incomplete months, and hide premature filing actions.
+- Migration `20261205190000_reporting_followup`; backend tests 42/42 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 6.
+
+### Quarterly council minutes and action tracking (2026-12-05)
+
+- Added `CouncilMeeting` minutes and `CouncilAction` decisions/resolutions/follow-up assignments per quarter, with owners, deadlines, in-progress state, completion notes and completion actor tracking.
+- Senior/Resident Pastor and the Administration Directorate director/secretary can record/manage council business; Regional Pastors and Directorate directors can view council material; assigned owners can progress or complete their own actions with a required completion note.
+- B5 quarterly dashboard access now includes legitimate council participants instead of HQ-only users, while unauthorized roles remain backend-forbidden and mobile-hidden.
+- Mobile Reports exposes a clear `Quarterly council` entry; the council screen combines the existing dashboard with minutes, owner/deadline action creation, quick deadline choices, and keyboard-safe completion flows.
+- Migration `20261205210000_council_minutes_actions`; backend tests 46/46 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 7.
+
+### Annual territorial consolidation (2026-12-05)
+
+- Added `/summaries/annual` scoped annual consolidation derived only from approved monthly summaries, never raw ad hoc totals.
+- Zonal, State, Regional and HQ users receive their highest territorial scope; branch-only users are forbidden. Completed months only are included, with B4 filing compliance and approved-data counts made explicit.
+- Mobile Reports exposes an `Annual consolidation` entry and a year-review screen with annual totals, quarterly picture, monthly detail, dark/light readable presentation and a conference-ready plain-text share export that excludes confidential notes.
+- Backend tests 48/48 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 8.
+
+### Acting-seat operational integration (2026-12-05)
+
+- B4 reminders now use seat-capable roles, so primary and acting zonal/state/regional seats are reminded consistently. A dual-seat pastor receives one notification listing each independent filing due; zonal ancestry is not mistaken for an acting state seat.
+- Added regression coverage for acting-state filing, dual-seat own/incoming review visibility, and seat-aware reminder behavior. Backend tests are 51/51 passing.
+- Added migration `20261205230000_clear_inherited_acting_seats`: on deployment it clears pre-release inherited lower scope ids that could otherwise be misread as acting seats. Real acting seats must be explicitly assigned after deployment.
+- Production prerequisite: merge/deploy the backend branch to Render. `scripts/render-build.sh` runs `prisma migrate deploy`; no production deployment has been performed from this session.
+- Android emulator verification passed end-to-end using a regional pastor with an acting Lagos State seat. Detailed evidence: `context/production-readiness-critical-flows.md` item 9.

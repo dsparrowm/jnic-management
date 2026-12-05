@@ -3,7 +3,7 @@ import test from "node:test";
 import { Role } from "@repo/types";
 import type { AuthUser } from "../common/auth.types";
 import type { PrismaService } from "../prisma/prisma.service";
-import { SummariesService } from "./summaries.service";
+import { SummariesService, monthlyFilingOpen } from "./summaries.service";
 
 function authUser(overrides: Partial<AuthUser>): AuthUser {
   return {
@@ -47,6 +47,8 @@ test("an approved zone aggregate can still receive its B4 filing", async () => {
     scopeType: "ZONE",
     scopeId: "zone-1",
     status: "APPROVED",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     welfareNote: null,
     plansNote: null,
@@ -69,6 +71,8 @@ test("an approved HQ summary cannot be re-filed", async () => {
     scopeType: "HQ",
     scopeId: "hq",
     status: "APPROVED",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     welfareNote: null,
     plansNote: null,
@@ -91,6 +95,8 @@ test("a pastor cannot file another zone's B4", async () => {
     scopeType: "ZONE",
     scopeId: "zone-2",
     status: "PENDING",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     welfareNote: null,
     plansNote: null,
@@ -249,6 +255,258 @@ test("HQ sees national plus incoming regional and ungrouped-state filings", asyn
       ["HQ", "hq", "own"],
       ["REGION", "region-1", "incoming"],
       ["STATE", "state-ungrouped", "incoming"],
+    ],
+  );
+});
+
+test("B4 filing persists the complete management-document fields", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-full",
+    scopeType: "STATE",
+    scopeId: "state-1",
+    status: "APPROVED",
+    month: 11,
+    year: 2026,
+    newChurches: 0,
+    newMembers: 0,
+    pastorTransfers: 0,
+    pastorVacancies: 0,
+    welfareCasesOpen: 0,
+    welfareCasesResolved: 0,
+  });
+
+  await service.fileMonthlySummary(
+    authUser({ role: Role.STATE_PASTOR, stateId: "state-1" }),
+    "summary-full",
+    {
+      newChurches: 2,
+      newMembers: 18,
+      outreachNote: "Two outreach cells opened",
+      pastorTransfers: 1,
+      pastorVacancies: 2,
+      personnelNote: "One transfer in; two branch seats vacant",
+      welfareCasesOpen: 3,
+      welfareCasesResolved: 1,
+      welfareNote: "Three welfare cases open",
+      challengesNote: "Need workers for follow-up",
+      supportRequestNote: "Request training support from HQ",
+      sensitiveNote: "Confidential discipline matter under review",
+      plansNote: "Plant one outreach next quarter",
+    },
+  );
+
+  const data = updates[0].data as Record<string, unknown>;
+  assert.equal(data.newMembers, 18);
+  assert.equal(data.outreachNote, "Two outreach cells opened");
+  assert.equal(data.pastorTransfers, 1);
+  assert.equal(data.pastorVacancies, 2);
+  assert.equal(data.personnelNote, "One transfer in; two branch seats vacant");
+  assert.equal(data.welfareCasesOpen, 3);
+  assert.equal(data.welfareCasesResolved, 1);
+  assert.equal(data.challengesNote, "Need workers for follow-up");
+  assert.equal(data.supportRequestNote, "Request training support from HQ");
+  assert.equal(data.sensitiveNote, "Confidential discipline matter under review");
+});
+
+test("omitted B4 notes preserve previously saved values", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-partial",
+    scopeType: "ZONE",
+    scopeId: "zone-1",
+    status: "PENDING",
+    month: 11,
+    year: 2026,
+    newChurches: 1,
+    welfareNote: "Existing welfare note",
+    sensitiveNote: "Existing sensitive note",
+  });
+
+  await service.fileMonthlySummary(
+    authUser({ zoneId: "zone-1" }),
+    "summary-partial",
+    { newChurches: 2 },
+  );
+
+  const data = updates[0].data as Record<string, unknown>;
+  assert.equal(data.newChurches, 2);
+  assert.equal(data.welfareNote, "Existing welfare note");
+  assert.equal(data.sensitiveNote, "Existing sensitive note");
+});
+
+
+test("monthly B4 filing opens only after the month ends", () => {
+  assert.equal(monthlyFilingOpen(11, 2026, new Date("2026-11-30T23:59:59Z")), false);
+  assert.equal(monthlyFilingOpen(11, 2026, new Date("2026-12-01T00:00:00Z")), true);
+});
+
+test("an incomplete month cannot be filed early", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-current",
+    scopeType: "ZONE",
+    scopeId: "zone-1",
+    status: "PENDING",
+    month: 12,
+    year: 2099,
+    newChurches: 0,
+  });
+
+  await assert.rejects(
+    service.fileMonthlySummary(
+      authUser({ zoneId: "zone-1" }),
+      "summary-current",
+      { welfareNote: "Too early" },
+    ),
+    /B4 filing opens after the month ends/,
+  );
+  assert.equal(updates.length, 0);
+});
+
+test("annual consolidation aggregates approved monthly data for the caller's highest territory", async () => {
+  const rows = [
+    {
+      month: 1,
+      year: 2025,
+      totalAdult: 22,
+      totalTeenage: 4,
+      totalChildren: 5,
+      totalMen: 10,
+      totalWomen: 12,
+      totalYouth: 4,
+      totalVisitors: 2,
+      totalConverts: 1,
+      totalTithe: 500,
+      totalOffering: 1000,
+      totalOther: 0,
+      currency: "NGN",
+      newChurches: 1,
+      newMembers: 3,
+      pastorTransfers: 1,
+      pastorVacancies: 2,
+      welfareCasesOpen: 2,
+      welfareCasesResolved: 1,
+      filedAt: new Date("2025-02-05"),
+      filedBy: { name: "Zonal Pastor" },
+    },
+    {
+      month: 2,
+      year: 2025,
+      totalAdult: 42,
+      totalTeenage: 6,
+      totalChildren: 7,
+      totalMen: 20,
+      totalWomen: 22,
+      totalYouth: 6,
+      totalVisitors: 4,
+      totalConverts: 2,
+      totalTithe: 700,
+      totalOffering: 1300,
+      totalOther: 100,
+      currency: "NGN",
+      newChurches: 2,
+      newMembers: 5,
+      pastorTransfers: 0,
+      pastorVacancies: 1,
+      welfareCasesOpen: 1,
+      welfareCasesResolved: 2,
+      filedAt: null,
+      filedBy: null,
+    },
+  ];
+  const findManyArgs: Array<Record<string, unknown>> = [];
+  const prisma = {
+    monthlySummary: {
+      findMany: async (args: Record<string, unknown>) => {
+        findManyArgs.push(args);
+        return rows;
+      },
+    },
+    zone: { findUnique: async () => ({ name: "Victoria Island" }) },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+  (service as unknown as { computeMonthlySummaries: () => Promise<unknown> }).computeMonthlySummaries =
+    async () => ({ reports: [] });
+
+  const result = await service.getAnnualConsolidation(
+    authUser({ zoneId: "zone-1" }),
+    2025,
+  );
+
+  const where = findManyArgs[0].where as Record<string, unknown>;
+  assert.equal(where.scopeType, "ZONE");
+  assert.equal(where.scopeId, "zone-1");
+  assert.equal(where.status, "APPROVED");
+  assert.equal(result.scopeName, "Victoria Island");
+  assert.equal(result.totals.attendance, 86);
+  assert.equal(result.totals.converts, 3);
+  assert.equal(result.totals.income, 3600);
+  assert.equal(result.totals.newChurches, 3);
+  assert.equal(result.totals.newMembers, 8);
+  assert.equal(result.compliance.monthsDue, 12);
+  assert.equal(result.compliance.monthsFiled, 1);
+  assert.equal(result.months.length, 12);
+  assert.equal(result.months[0].filed, true);
+  assert.equal(result.months[1].hasApprovedData, true);
+});
+
+test("annual consolidation rejects branch-only authority", async () => {
+  const service = new SummariesService({} as PrismaService);
+  await assert.rejects(
+    service.getAnnualConsolidation(authUser({ role: Role.BRANCH_PASTOR, branchId: "branch-1" }), 2025),
+    /zonal or higher territorial authority/,
+  );
+});
+
+test("an acting state seat can file its own state B4", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-acting-state",
+    scopeType: "STATE",
+    scopeId: "state-acting",
+    status: "APPROVED",
+    month: 11,
+    year: 2026,
+    newChurches: 0,
+    welfareNote: null,
+    plansNote: null,
+  });
+
+  await service.fileMonthlySummary(
+    authUser({ role: Role.REGIONAL_PASTOR, regionId: "region-1", stateId: "state-acting" }),
+    "summary-acting-state",
+    { welfareNote: "Acting state welfare stable" },
+  );
+
+  assert.equal(updates.length, 1);
+  assert.equal((updates[0].data as Record<string, unknown>).filedById, "user-1");
+});
+
+test("dual-seat pastors see primary and acting own scopes plus correct incoming child scopes", async () => {
+  const prisma = {
+    zone: {
+      findMany: async () => [{ id: "zone-1", name: "Victoria Island" }],
+    },
+    state: {
+      findMany: async () => [
+        { id: "state-acting", name: "Acting State" },
+        { id: "state-other", name: "Other State" },
+      ],
+    },
+    region: { findMany: async () => [] },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+
+  const scopes = await (service as unknown as {
+    getVisibleScopeFilters(user: AuthUser): Promise<Array<Record<string, unknown>>>;
+  }).getVisibleScopeFilters(
+    authUser({ role: Role.REGIONAL_PASTOR, regionId: "region-1", stateId: "state-acting" }),
+  );
+
+  assert.deepEqual(
+    scopes.map((scope) => [scope.scopeType, scope.scopeId, scope.relation]),
+    [
+      ["REGION", "region-1", "own"],
+      ["STATE", "state-acting", "own"],
+      ["STATE", "state-other", "incoming"],
+      ["ZONE", "zone-1", "incoming"],
     ],
   );
 });

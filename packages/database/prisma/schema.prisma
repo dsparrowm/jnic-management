@@ -86,6 +86,49 @@ enum SummaryScopeType {
   HQ
 }
 
+enum TerritorialEscalationKind {
+  PASTORAL_ISSUE
+  PRAYER_SUPPORT
+}
+
+enum TerritorialEscalationStatus {
+  OPEN
+  ACKNOWLEDGED
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+enum ReportingCycleType {
+  WEEKLY_B1
+  MONTHLY_B4
+}
+
+enum ReportingFollowupStatus {
+  DUE
+  LATE
+  ESCALATED
+  ACKNOWLEDGED
+  CLOSED
+}
+
+enum ReportingClosureReason {
+  FILED
+  MANUAL
+}
+
+enum CouncilActionKind {
+  DECISION
+  RESOLUTION
+  FOLLOW_UP
+}
+
+enum CouncilActionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+}
+
 enum MonthlySummaryStatus {
   PENDING
   PENDING_LP_APPROVAL
@@ -105,6 +148,7 @@ enum NotificationType {
   REPORT_MISSED
   SUMMARY_APPROVED
   ROLLUP_FORWARDED
+  ESCALATION_UPDATE
 }
 
 enum ConversationType {
@@ -167,6 +211,17 @@ model User {
   orgChangeReviews         OrgChangeRequest[]        @relation("OrgChangeReviewedBy")
   summaryApprovals         MonthlySummary[]          @relation("SummaryApprovedBy")
   summaryFilings           MonthlySummary[]          @relation("SummaryFiledBy")
+  escalationsAcknowledged  TerritorialEscalation[]   @relation("EscalationAcknowledgedBy")
+  escalationsResolved      TerritorialEscalation[]   @relation("EscalationResolvedBy")
+  escalationsClosed        TerritorialEscalation[]   @relation("EscalationClosedBy")
+  escalationsEscalated     TerritorialEscalation[]   @relation("EscalationEscalatedBy")
+  reportingFollowupsAcknowledged ReportingFollowup[] @relation("ReportingFollowupAcknowledgedBy")
+  reportingFollowupsEscalated    ReportingFollowup[] @relation("ReportingFollowupEscalatedBy")
+  reportingFollowupsClosed       ReportingFollowup[] @relation("ReportingFollowupClosedBy")
+  councilMeetingsCreated   CouncilMeeting[]          @relation("CouncilMeetingCreatedBy")
+  councilActionsOwned      CouncilAction[]           @relation("CouncilActionOwner")
+  councilActionsCreated    CouncilAction[]           @relation("CouncilActionCreatedBy")
+  councilActionsCompleted  CouncilAction[]           @relation("CouncilActionCompletedBy")
   rollupsForwarded         HierarchyWeeklyRollup[]   @relation("RollupForwardedBy")
   personnelMoves           PersonnelMove[]           @relation("PersonnelMoveSubject")
   personnelMovesActed      PersonnelMove[]           @relation("PersonnelMoveActor")
@@ -271,9 +326,10 @@ model Branch {
   branchPastorId String?   @unique
   branchPastor   User?     @relation("BranchPastor", fields: [branchPastorId], references: [id])
 
-  users         User[]         @relation("UserBranch")
-  serviceUnits  ServiceUnit[]
-  weeklyReports WeeklyReport[]
+  users                 User[]                  @relation("UserBranch")
+  serviceUnits          ServiceUnit[]
+  weeklyReports         WeeklyReport[]
+  territorialEscalation TerritorialEscalation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -329,9 +385,10 @@ model WeeklyReport {
   prayerRequests String?
   nextWeekPlans  String?
 
-  attendance Attendance?
-  finance    Finance?
-  feedback   Feedback[]
+  attendance            Attendance?
+  finance               Finance?
+  feedback              Feedback[]
+  territorialEscalation TerritorialEscalation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -387,6 +444,111 @@ model Feedback {
   @@index([reportId])
 }
 
+model TerritorialEscalation {
+  id               String                     @id @default(cuid())
+  reportId         String
+  report           WeeklyReport               @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  branchId         String
+  branch           Branch                     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  kind             TerritorialEscalationKind
+  status           TerritorialEscalationStatus @default(OPEN)
+  content          String
+  currentScopeType SummaryScopeType
+  currentScopeId   String
+  acknowledgedById String?
+  acknowledgedBy   User?                      @relation("EscalationAcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt   DateTime?
+  resolutionNote   String?
+  resolvedById     String?
+  resolvedBy       User?                      @relation("EscalationResolvedBy", fields: [resolvedById], references: [id])
+  resolvedAt       DateTime?
+  closureNote      String?
+  closedById       String?
+  closedBy         User?                      @relation("EscalationClosedBy", fields: [closedById], references: [id])
+  closedAt         DateTime?
+  escalatedById    String?
+  escalatedBy      User?                      @relation("EscalationEscalatedBy", fields: [escalatedById], references: [id])
+  escalatedAt      DateTime?
+  escalationNote   String?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  @@unique([reportId, kind])
+  @@index([currentScopeType, currentScopeId, status])
+  @@index([branchId, status])
+}
+
+model CouncilMeeting {
+  id          String   @id @default(cuid())
+  quarter     Int
+  year        Int
+  minutes     String?
+  createdById String
+  createdBy   User     @relation("CouncilMeetingCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  actions     CouncilAction[]
+
+  @@unique([quarter, year])
+}
+
+model CouncilAction {
+  id             String             @id @default(cuid())
+  meetingId      String
+  meeting        CouncilMeeting     @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  kind           CouncilActionKind
+  title          String
+  details        String?
+  ownerId        String
+  owner          User               @relation("CouncilActionOwner", fields: [ownerId], references: [id])
+  dueDate        DateTime
+  status         CouncilActionStatus @default(OPEN)
+  completionNote String?
+  completedById  String?
+  completedBy    User?              @relation("CouncilActionCompletedBy", fields: [completedById], references: [id])
+  completedAt    DateTime?
+  createdById    String
+  createdBy      User               @relation("CouncilActionCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([meetingId, status])
+  @@index([ownerId, status])
+}
+
+model ReportingFollowup {
+  id                  String                  @id @default(cuid())
+  cycleType           ReportingCycleType
+  subjectScopeType    SummaryScopeType
+  subjectScopeId      String
+  subjectLabel        String
+  periodKey           String
+  dueAt               DateTime
+  lateAfter           DateTime
+  status              ReportingFollowupStatus @default(DUE)
+  ownerScopeType      SummaryScopeType
+  ownerScopeId        String
+  acknowledgedById    String?
+  acknowledgedBy      User?                   @relation("ReportingFollowupAcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt      DateTime?
+  escalatedById       String?
+  escalatedBy         User?                   @relation("ReportingFollowupEscalatedBy", fields: [escalatedById], references: [id])
+  escalatedAt         DateTime?
+  escalationNote      String?
+  closureReason       ReportingClosureReason?
+  closureNote         String?
+  closedById          String?
+  closedBy            User?                   @relation("ReportingFollowupClosedBy", fields: [closedById], references: [id])
+  closedAt            DateTime?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  @@unique([cycleType, subjectScopeType, subjectScopeId, periodKey])
+  @@index([ownerScopeType, ownerScopeId, status])
+  @@index([status, dueAt])
+}
+
 model MonthlySummary {
   id            String               @id @default(cuid())
   scopeType     SummaryScopeType
@@ -413,9 +575,19 @@ model MonthlySummary {
   returnedAt    DateTime?
   returnNote    String?
   // B4 filing — the scope pastor's narrative on the consolidated report.
-  newChurches   Int                  @default(0)
-  welfareNote   String?
-  plansNote     String?
+  newChurches          Int           @default(0)
+  newMembers           Int           @default(0)
+  outreachNote         String?
+  pastorTransfers      Int           @default(0)
+  pastorVacancies      Int           @default(0)
+  personnelNote        String?
+  welfareCasesOpen     Int           @default(0)
+  welfareCasesResolved Int           @default(0)
+  welfareNote          String?
+  challengesNote       String?
+  supportRequestNote   String?
+  sensitiveNote        String?
+  plansNote            String?
   filedById     String?
   filedBy       User?                @relation("SummaryFiledBy", fields: [filedById], references: [id])
   filedAt       DateTime?
