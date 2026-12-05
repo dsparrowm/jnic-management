@@ -52,9 +52,18 @@
         }
       ],
       "branchUnits": [
-        "Branch Secretary and Records Officer",
-        "Branch ICT and Data Officer",
-        "Events and Calendar Coordinator"
+        {
+          "name": "Branch Secretary and Records Officer",
+          "desk": "Records and Registry"
+        },
+        {
+          "name": "Branch ICT and Data Officer",
+          "desk": "ICT and Data Systems"
+        },
+        {
+          "name": "Events and Calendar Coordinator",
+          "desk": "Events and Calendar"
+        }
       ],
       "kpis": [
         "Meetings held on schedule and minutes issued within 7 days",
@@ -168,10 +177,22 @@
         }
       ],
       "branchUnits": [
-        "Outreach Unit",
-        "Follow-up Unit",
-        "Evangelism and Prayer Teams",
-        "Church Planting Team"
+        {
+          "name": "Outreach Unit",
+          "desk": "Evangelism and Outreach"
+        },
+        {
+          "name": "Follow-up Unit",
+          "desk": "Follow-up and Discipleship"
+        },
+        {
+          "name": "Evangelism and Prayer Teams",
+          "desk": "Evangelism and Outreach"
+        },
+        {
+          "name": "Church Planting Team",
+          "desk": "Church Planting and Expansion"
+        }
       ],
       "kpis": [
         "New converts recorded",
@@ -290,9 +311,18 @@
         }
       ],
       "branchUnits": [
-        "Security and Protocol Unit",
-        "SOP Champions and Compliance Officers (one per unit)",
-        "All service units and departments (SOP compliance)"
+        {
+          "name": "Security and Protocol Unit",
+          "desk": "Security and Protocol"
+        },
+        {
+          "name": "SOP Champions and Compliance Officers (one per unit)",
+          "desk": "Compliance and Quality Assurance"
+        },
+        {
+          "name": "All service units and departments (SOP compliance)",
+          "desk": "Departments and Service Units Coordination"
+        }
       ],
       "kpis": [
         "SOPs issued and reviewed on schedule",
@@ -420,10 +450,22 @@
         }
       ],
       "branchUnits": [
-        "Branch Treasurer and Financial Secretary",
-        "Branch Finance Committee",
-        "Welfare and Benevolence Fund Team",
-        "Project Fund Collectors"
+        {
+          "name": "Branch Treasurer and Financial Secretary",
+          "desk": "Treasury and Banking"
+        },
+        {
+          "name": "Branch Finance Committee",
+          "desk": "Budget and Planning"
+        },
+        {
+          "name": "Welfare and Benevolence Fund Team",
+          "desk": "Welfare and Benevolence Funds"
+        },
+        {
+          "name": "Project Fund Collectors",
+          "desk": "Accounting and Reporting"
+        }
       ],
       "kpis": [
         "Branches submitting returns on time (%)",
@@ -524,9 +566,18 @@
         }
       ],
       "branchUnits": [
-        "Choir",
-        "Sound Unit",
-        "Projection and Media Unit"
+        {
+          "name": "Choir",
+          "desk": "Choirs and Music"
+        },
+        {
+          "name": "Sound Unit",
+          "desk": "Instrumentation and Sound"
+        },
+        {
+          "name": "Projection and Media Unit",
+          "desk": "Media and Projection"
+        }
       ],
       "kpis": [
         "Music, sound and projection workers trained and certified",
@@ -651,9 +702,18 @@
         }
       ],
       "branchUnits": [
-        "School Campus Head (branch school)",
-        "Business Unit Manager (commission businesses)",
-        "Investment Liaison Officer"
+        {
+          "name": "School Campus Head (branch school)",
+          "desk": "School Management and Expansion"
+        },
+        {
+          "name": "Business Unit Manager (commission businesses)",
+          "desk": "Business Development and New Ventures"
+        },
+        {
+          "name": "Investment Liaison Officer",
+          "desk": "Investment Portfolio and Performance"
+        }
       ],
       "kpis": [
         "Schools opened and student enrolment",
@@ -767,9 +827,18 @@
         }
       ],
       "branchUnits": [
-        "Branch Training and Discipleship Coordinator",
-        "Workers Welfare and Care Team",
-        "Ethics and Conduct Liaison"
+        {
+          "name": "Branch Training and Discipleship Coordinator",
+          "desk": "Training and Academy"
+        },
+        {
+          "name": "Workers Welfare and Care Team",
+          "desk": "Pastoral Welfare and Care"
+        },
+        {
+          "name": "Ethics and Conduct Liaison",
+          "desk": "Ethics, Conduct and Discipline"
+        }
       ],
       "kpis": [
         "Pastors trained and certified",
@@ -878,9 +947,18 @@
         }
       ],
       "branchUnits": [
-        "Branch Media Team (sound, camera, streaming)",
-        "Social Media Team",
-        "Publications Team (bulletin, tracts)"
+        {
+          "name": "Branch Media Team (sound, camera, streaming)",
+          "desk": "Broadcast and Production"
+        },
+        {
+          "name": "Social Media Team",
+          "desk": "Digital and Social Media"
+        },
+        {
+          "name": "Publications Team (bulletin, tracts)",
+          "desk": "Publications and Public Relations"
+        }
       ],
       "kpis": [
         "Content published against plan",
@@ -1011,11 +1089,26 @@
         }
       ],
       "branchUnits": [
-        "Children's Church",
-        "Teens Ministry",
-        "Youth Ministry",
-        "Men's Fellowship",
-        "Women's Fellowship"
+        {
+          "name": "Children's Church",
+          "desk": "Children's Church"
+        },
+        {
+          "name": "Teens Ministry",
+          "desk": "Teens Ministry"
+        },
+        {
+          "name": "Youth Ministry",
+          "desk": "Youth Ministry"
+        },
+        {
+          "name": "Men's Fellowship",
+          "desk": "Men's Fellowship"
+        },
+        {
+          "name": "Women's Fellowship",
+          "desk": "Women's Fellowship"
+        }
       ],
       "kpis": [
         "Groups active per branch",
@@ -1132,9 +1225,18 @@
         }
       ],
       "branchUnits": [
-        "Branch Works and Facilities Team",
-        "Project Committee (new buildings)",
-        "Maintenance and Safety Officer"
+        {
+          "name": "Branch Works and Facilities Team",
+          "desk": "Property, Land and Facilities Management"
+        },
+        {
+          "name": "Project Committee (new buildings)",
+          "desk": "Construction and Project Delivery"
+        },
+        {
+          "name": "Maintenance and Safety Officer",
+          "desk": "Safety and Building Standards"
+        }
       ],
       "kpis": [
         "Projects delivered on time and within budget",

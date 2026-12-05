@@ -387,7 +387,12 @@ export class DirectoratesService {
       orderBy: { createdAt: "asc" },
       include: {
         branch: { select: { id: true, name: true } },
-        unitType: { include: { directorate: { select: { id: true, name: true } } } },
+        unitType: {
+          include: {
+            directorate: { select: { id: true, name: true } },
+            desk: { select: { id: true, name: true } },
+          },
+        },
         coordinator: { select: { id: true, name: true } },
       },
     });
@@ -395,6 +400,7 @@ export class DirectoratesService {
       id: u.id,
       branch: u.branch,
       unitType: { id: u.unitType.id, name: u.unitType.name },
+      desk: u.unitType.desk,
       directorate: u.unitType.directorate,
       coordinator: u.coordinator,
     }));

@@ -719,6 +719,7 @@ model Desk {
   sortOrder     Int         @default(0)
 
   assignments DirectorateAssignment[]
+  unitTypes   BranchUnitType[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -733,6 +734,9 @@ model BranchUnitType {
   id            String      @id @default(cuid())
   directorateId String
   directorate   Directorate @relation(fields: [directorateId], references: [id], onDelete: Cascade)
+  /// The desk that receives and reviews reports from this kind of unit.
+  deskId        String
+  desk          Desk        @relation(fields: [deskId], references: [id], onDelete: Restrict)
   name          String
   sortOrder     Int         @default(0)
 

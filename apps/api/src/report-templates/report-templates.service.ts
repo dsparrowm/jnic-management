@@ -190,20 +190,23 @@ export class ReportTemplatesService {
     if (!match) throw new ForbiddenException("Scope not in your assignment");
 
     let branchId: string | null = null;
+    let unitDeskId: string | null = null;
     if (scope.serviceUnitId) {
       const unit = await this.prisma.serviceUnit.findUnique({
         where: { id: scope.serviceUnitId },
+        include: { unitType: true },
       });
       if (!unit || unit.coordinatorId !== user.id)
         throw new ForbiddenException("Not your unit");
       branchId = unit.branchId;
+      unitDeskId = unit.unitType.deskId;
     }
 
     const report = await this.prisma.templateReport.create({
       data: {
         templateId,
         directorateId: template.directorateId,
-        deskId: scope.deskId ?? null,
+        deskId: scope.deskId ?? unitDeskId,
         serviceUnitId: scope.serviceUnitId ?? null,
         branchId,
         periodKey: dto.periodKey,
@@ -225,9 +228,10 @@ export class ReportTemplatesService {
     const or: Prisma.TemplateReportWhereInput[] = [];
 
     if (assignment?.isActive) {
-      if (DESK_OFFICES.has(assignment.office)) {
+      if (DESK_OFFICES.has(assignment.office) && assignment.deskId) {
         or.push({
           directorateId: assignment.directorateId,
+          deskId: assignment.deskId,
           status: TemplateReportStatus.SUBMITTED,
           template: { level: TemplateLevel.UNIT },
         });
@@ -270,16 +274,17 @@ export class ReportTemplatesService {
   }
 
   private reviewerFor(
-    report: { template: { level: TemplateLevel }; status: TemplateReportStatus; directorateId: string },
+    report: { template: { level: TemplateLevel }; status: TemplateReportStatus; directorateId: string; deskId: string | null },
     user: AuthUser,
-    assignment: { isActive: boolean; directorateId: string; office: DirectorateOffice } | null,
+    assignment: { isActive: boolean; directorateId: string; deskId: string | null; office: DirectorateOffice } | null,
   ): "DESK" | "DIRECTORATE" | "RESIDENT" | "SENIOR" | null {
     const inDirectorate = assignment?.isActive && assignment.directorateId === report.directorateId;
     if (
       report.template.level === TemplateLevel.UNIT &&
       report.status === TemplateReportStatus.SUBMITTED &&
       inDirectorate &&
-      DESK_OFFICES.has(assignment!.office)
+      DESK_OFFICES.has(assignment!.office) &&
+      assignment!.deskId === report.deskId
     )
       return "DESK";
     if (
@@ -433,6 +438,7 @@ export class ReportTemplatesService {
       const heads = await this.prisma.directorateAssignment.findMany({
         where: {
           directorateId: report.directorateId,
+          deskId: report.deskId,
           isActive: true,
           office: { in: [DirectorateOffice.DESK_HEAD, DirectorateOffice.DEPUTY_DESK_HEAD] },
         },

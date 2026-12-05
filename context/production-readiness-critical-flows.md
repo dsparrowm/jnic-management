@@ -146,3 +146,17 @@ UX requirement: every fix must be planned UX-first. Users must not hunt for feat
 **Davies decision (2026-12-05).** Remain on the free plan while the product is still in testing; upgrade after the production-ready feature set is complete. Until then, cold starts after idle periods are an accepted testing limitation. This decision does not close the production-readiness blocker; it explicitly defers it.
 
 **Mobile mitigation already shipped.** Preview OTA `9e54b52a` added bounded timeouts and automatic retries for safe GET requests. Preview OTA `f633f61c` extends the retry window and distinguishes a slow/waking server from a true offline-device failure. Preview OTA `0ca0f7c4` retries login during cold starts and avoids expiring local sessions merely because refresh networking failed. Preview OTA `3220afcd` removes stale native API-url fallback resolution. These reduce user-facing failures but cannot remove the approximately one-minute free-plan cold start.
+
+## Post-critical directorate routing defect
+
+### Unit-to-desk report routing — status: Implemented locally, pending backend deployment
+
+**Problem.** Davies requested a live production routing test on 2026-12-05: a Member/coordinator of the Missions Directorate Follow-up Unit outside Ugep should submit a report and the Follow-up Desk Head should receive it. The test account was placed in JNIC Akpabuyo, Zone 2, Cross River State (Ikom is in Zone 1), assigned as coordinator of the Follow-up Unit, activated, and used to submit Weekly Service Unit Report `2026-W49` (`cmxb0igvy004lcm4irs9b9k6s`).
+
+**Defect exposed.** The report reached the correct Follow-up and Discipleship desk head because the legacy backend notified every Missions desk head, but the same broad routing also exposed it to Dave Peter, the unrelated Evangelism and Outreach desk head. The data model had no parent-desk relationship on `BranchUnitType`, and unit reports were created with `deskId: null`, so exact desk routing/enforcement was impossible.
+
+**Implemented correction.** `BranchUnitType.deskId` is now required and explicitly mapped for all 34 seeded unit types. Unit submissions copy the parent desk onto `TemplateReport.deskId`; review queues, report-detail authorization and reviewer notifications are restricted to that desk. A desk head in another desk can no longer open or act on the report. Directorate leadership still receives the report after desk review.
+
+**Data migration.** `20261205230029_unit_type_desk_routing` backfills every existing unit type and existing unit report. `20261205230525_cleanup_misrouted_unit_report_notifications` removes legacy notifications sent to non-owning desk heads, including the incorrect broad-routing artifact produced by this production test once deployed. `20261205230237_normalize_truncated_index_names` only normalizes PostgreSQL-truncated index names created by earlier migrations.
+
+**Validation.** Backend tests 58/58 pass, including exact parent-desk notification routing and wrong-desk access denial. Database/API typechecks pass. Local migration and seed verification show zero unmapped unit types and zero unit reports without desks. This fix is backend-only; no mobile UX/OTA change is required. Production behavior remains unfixed until the backend branch is merged/deployed and migrations run.

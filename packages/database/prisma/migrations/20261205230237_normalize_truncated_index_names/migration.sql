@@ -1,0 +1,5 @@
+-- RenameIndex
+ALTER INDEX "ReportingFollowup_cycleType_subjectScopeType_subjectScopeId_per" RENAME TO "ReportingFollowup_cycleType_subjectScopeType_subjectScopeId_key";
+
+-- RenameIndex
+ALTER INDEX "TerritorialEscalation_currentScopeType_currentScopeId_status_id" RENAME TO "TerritorialEscalation_currentScopeType_currentScopeId_statu_idx";
