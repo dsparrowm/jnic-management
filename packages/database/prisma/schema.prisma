@@ -413,9 +413,19 @@ model MonthlySummary {
   returnedAt    DateTime?
   returnNote    String?
   // B4 filing — the scope pastor's narrative on the consolidated report.
-  newChurches   Int                  @default(0)
-  welfareNote   String?
-  plansNote     String?
+  newChurches          Int           @default(0)
+  newMembers           Int           @default(0)
+  outreachNote         String?
+  pastorTransfers      Int           @default(0)
+  pastorVacancies      Int           @default(0)
+  personnelNote        String?
+  welfareCasesOpen     Int           @default(0)
+  welfareCasesResolved Int           @default(0)
+  welfareNote          String?
+  challengesNote       String?
+  supportRequestNote   String?
+  sensitiveNote        String?
+  plansNote            String?
   filedById     String?
   filedBy       User?                @relation("SummaryFiledBy", fields: [filedById], references: [id])
   filedAt       DateTime?

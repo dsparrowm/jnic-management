@@ -913,7 +913,17 @@ export class SummariesService {
               : null,
           filing: {
             newChurches: record.newChurches,
+            newMembers: record.newMembers,
+            outreachNote: record.outreachNote,
+            pastorTransfers: record.pastorTransfers,
+            pastorVacancies: record.pastorVacancies,
+            personnelNote: record.personnelNote,
+            welfareCasesOpen: record.welfareCasesOpen,
+            welfareCasesResolved: record.welfareCasesResolved,
             welfareNote: record.welfareNote,
+            challengesNote: record.challengesNote,
+            supportRequestNote: record.supportRequestNote,
+            sensitiveNote: record.sensitiveNote,
             plansNote: record.plansNote,
             filedAt: record.filedAt?.toISOString() ?? null,
             filedByName: record.filedBy?.name ?? null,
@@ -1077,7 +1087,17 @@ export class SummariesService {
           filedByName: s.filedBy?.name ?? null,
           filedAt: s.filedAt?.toISOString() ?? null,
           newChurches: s.newChurches,
+          newMembers: s.newMembers,
+          outreachNote: s.outreachNote,
+          pastorTransfers: s.pastorTransfers,
+          pastorVacancies: s.pastorVacancies,
+          personnelNote: s.personnelNote,
+          welfareCasesOpen: s.welfareCasesOpen,
+          welfareCasesResolved: s.welfareCasesResolved,
           welfareNote: s.welfareNote,
+          challengesNote: s.challengesNote,
+          supportRequestNote: s.supportRequestNote,
+          sensitiveNote: s.sensitiveNote,
           plansNote: s.plansNote,
         },
         status: s.status,
@@ -1123,8 +1143,39 @@ export class SummariesService {
       where: { id },
       data: {
         newChurches: dto.newChurches ?? summary.newChurches,
-        welfareNote: dto.welfareNote?.trim() || null,
-        plansNote: dto.plansNote?.trim() || null,
+        newMembers: dto.newMembers ?? summary.newMembers,
+        outreachNote:
+          dto.outreachNote !== undefined
+            ? dto.outreachNote.trim() || null
+            : summary.outreachNote,
+        pastorTransfers: dto.pastorTransfers ?? summary.pastorTransfers,
+        pastorVacancies: dto.pastorVacancies ?? summary.pastorVacancies,
+        personnelNote:
+          dto.personnelNote !== undefined
+            ? dto.personnelNote.trim() || null
+            : summary.personnelNote,
+        welfareCasesOpen: dto.welfareCasesOpen ?? summary.welfareCasesOpen,
+        welfareCasesResolved: dto.welfareCasesResolved ?? summary.welfareCasesResolved,
+        welfareNote:
+          dto.welfareNote !== undefined
+            ? dto.welfareNote.trim() || null
+            : summary.welfareNote,
+        challengesNote:
+          dto.challengesNote !== undefined
+            ? dto.challengesNote.trim() || null
+            : summary.challengesNote,
+        supportRequestNote:
+          dto.supportRequestNote !== undefined
+            ? dto.supportRequestNote.trim() || null
+            : summary.supportRequestNote,
+        sensitiveNote:
+          dto.sensitiveNote !== undefined
+            ? dto.sensitiveNote.trim() || null
+            : summary.sensitiveNote,
+        plansNote:
+          dto.plansNote !== undefined
+            ? dto.plansNote.trim() || null
+            : summary.plansNote,
         filedById: user.id,
         filedAt: new Date(),
       },

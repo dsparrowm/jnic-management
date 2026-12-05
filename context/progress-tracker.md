@@ -592,3 +592,9 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - API responses explicitly classify each row as `own` or `incoming`; mobile groups Monthly reports into `Your territory` and `Incoming filings`, with read-only detail review sheets and no inappropriate filing action on incoming scopes.
 - State/regional branch coverage now counts zone-less branches correctly.
 - Backend tests 29/29 pass; API/mobile typechecks pass; Android emulator verification passed across zonal, state, regional and HQ accounts in dark/light themes. Detailed evidence: `context/production-readiness-critical-flows.md` item 3.
+
+### Complete B4 management-document fields (2026-12-05)
+
+- `MonthlySummary` now persists the complete pastor-authored B4 inputs: new members, outreach/church-planting narrative, pastor transfers/vacancies, personnel movement, structured welfare counts and notes, challenges, HQ support requests, confidential sensitive matters, and next-quarter plans.
+- Mobile filing groups the inputs by purpose so the form remains understandable, keeps computed attendance/finance automatic, separates confidential matters, and reviews the same grouped content in detail sheets.
+- Migration `20261205150000_complete_b4_fields`; backend tests 31/31 pass; API/mobile typechecks pass; full Android emulator filing/review verification passed. Detailed evidence: `context/production-readiness-critical-flows.md` item 4.

@@ -252,3 +252,73 @@ test("HQ sees national plus incoming regional and ungrouped-state filings", asyn
     ],
   );
 });
+
+test("B4 filing persists the complete management-document fields", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-full",
+    scopeType: "STATE",
+    scopeId: "state-1",
+    status: "APPROVED",
+    newChurches: 0,
+    newMembers: 0,
+    pastorTransfers: 0,
+    pastorVacancies: 0,
+    welfareCasesOpen: 0,
+    welfareCasesResolved: 0,
+  });
+
+  await service.fileMonthlySummary(
+    authUser({ role: Role.STATE_PASTOR, stateId: "state-1" }),
+    "summary-full",
+    {
+      newChurches: 2,
+      newMembers: 18,
+      outreachNote: "Two outreach cells opened",
+      pastorTransfers: 1,
+      pastorVacancies: 2,
+      personnelNote: "One transfer in; two branch seats vacant",
+      welfareCasesOpen: 3,
+      welfareCasesResolved: 1,
+      welfareNote: "Three welfare cases open",
+      challengesNote: "Need workers for follow-up",
+      supportRequestNote: "Request training support from HQ",
+      sensitiveNote: "Confidential discipline matter under review",
+      plansNote: "Plant one outreach next quarter",
+    },
+  );
+
+  const data = updates[0].data as Record<string, unknown>;
+  assert.equal(data.newMembers, 18);
+  assert.equal(data.outreachNote, "Two outreach cells opened");
+  assert.equal(data.pastorTransfers, 1);
+  assert.equal(data.pastorVacancies, 2);
+  assert.equal(data.personnelNote, "One transfer in; two branch seats vacant");
+  assert.equal(data.welfareCasesOpen, 3);
+  assert.equal(data.welfareCasesResolved, 1);
+  assert.equal(data.challengesNote, "Need workers for follow-up");
+  assert.equal(data.supportRequestNote, "Request training support from HQ");
+  assert.equal(data.sensitiveNote, "Confidential discipline matter under review");
+});
+
+test("omitted B4 notes preserve previously saved values", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-partial",
+    scopeType: "ZONE",
+    scopeId: "zone-1",
+    status: "PENDING",
+    newChurches: 1,
+    welfareNote: "Existing welfare note",
+    sensitiveNote: "Existing sensitive note",
+  });
+
+  await service.fileMonthlySummary(
+    authUser({ zoneId: "zone-1" }),
+    "summary-partial",
+    { newChurches: 2 },
+  );
+
+  const data = updates[0].data as Record<string, unknown>;
+  assert.equal(data.newChurches, 2);
+  assert.equal(data.welfareNote, "Existing welfare note");
+  assert.equal(data.sensitiveNote, "Existing sensitive note");
+});
