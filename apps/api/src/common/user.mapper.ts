@@ -37,6 +37,7 @@ export function toAuthUser(user: UserWithOrg): AuthUser {
     id: user.id,
     email: user.email,
     name: user.name,
+    phone: user.phone,
     role: user.role as Role,
     status: user.status,
     title: user.title,

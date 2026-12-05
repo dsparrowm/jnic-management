@@ -54,6 +54,16 @@ const REVIEW_WRITES: Record<TemplateLevel, Record<string, { status: TemplateRepo
   },
 };
 
+type ReportScope = {
+  serviceUnitId?: string;
+  deskId?: string;
+  label: string;
+  unitName?: string;
+  branchName?: string;
+  branchAddress?: string | null;
+  stateName?: string;
+};
+
 const reportInclude = {
   template: { include: { directorate: { select: { name: true } } } },
   serviceUnit: { include: { unitType: true, branch: true } },
@@ -75,7 +85,14 @@ export class ReportTemplatesService {
         where: { coordinatorId: user.id },
         include: {
           unitType: { include: { directorate: true } },
-          branch: { select: { id: true, name: true } },
+          branch: {
+            select: {
+              id: true,
+              name: true,
+              address: true,
+              state: { select: { name: true } },
+            },
+          },
         },
       }),
       this.prisma.directorateAssignment.findUnique({
@@ -104,7 +121,7 @@ export class ReportTemplatesService {
 
     return templates
       .map((t) => {
-        const scopes: { serviceUnitId?: string; deskId?: string; label: string }[] = [];
+        const scopes: ReportScope[] = [];
         if (t.level === TemplateLevel.UNIT) {
           units
             .filter((u) => u.unitType.directorateId === t.directorateId)
@@ -112,6 +129,10 @@ export class ReportTemplatesService {
               scopes.push({
                 serviceUnitId: u.id,
                 label: `${u.unitType.name} — ${u.branch.name}`,
+                unitName: u.unitType.name,
+                branchName: u.branch.name,
+                branchAddress: u.branch.address,
+                stateName: u.branch.state.name,
               }),
             );
         } else if (t.level === TemplateLevel.DESK) {
