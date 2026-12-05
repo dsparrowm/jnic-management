@@ -22,6 +22,9 @@ export async function resolveAndValidateOrgAssignment(
   let zoneId = input.zoneId?.trim() || null;
   let districtId = input.districtId?.trim() || null;
   let branchId = input.branchId?.trim() || null;
+  const requestedStateId = stateId;
+  const requestedZoneId = zoneId;
+  const requestedDistrictId = districtId;
 
   if (branchId) {
     const branch = await prisma.branch.findUnique({
@@ -109,28 +112,31 @@ export async function resolveAndValidateOrgAssignment(
     throw new BadRequestException(structuralError);
   }
 
-  if (role === Role.REGIONAL_PASTOR) {
-    stateId = null;
-    zoneId = null;
-    districtId = null;
-    branchId = null;
-  }
-
-  if (role === Role.STATE_PASTOR && !input.zoneId?.trim() && !districtId && !branchId) {
-    zoneId = null;
-    districtId = null;
-  }
-
-  if (
-    (role === Role.STATE_PASTOR || role === Role.ZONAL_PASTOR || role === Role.REGIONAL_PASTOR) &&
-    !branchId
-  ) {
-    districtId = null;
-    branchId = null;
-  }
-
-  if (role === Role.DISTRICT_PASTOR && !branchId) {
-    branchId = null;
+  // A person's role is their primary/highest territorial seat. Lower scope
+  // ids are acting seats only when explicitly requested; never infer them
+  // merely from a home branch or another lower seat's ancestry. Ancestor
+  // relations remain available through the org entities themselves.
+  const levelRank = {
+    region: 2,
+    state: 3,
+    zone: 4,
+    district: 5,
+    branch: 6,
+  } as const;
+  const primaryRank: Partial<Record<Role, number>> = {
+    [Role.RESIDENT_PASTOR]: 1,
+    [Role.REGIONAL_PASTOR]: 2,
+    [Role.STATE_PASTOR]: 3,
+    [Role.ZONAL_PASTOR]: 4,
+    [Role.DISTRICT_PASTOR]: 5,
+    [Role.BRANCH_PASTOR]: 6,
+  };
+  const rank = primaryRank[role];
+  if (rank !== undefined) {
+    if (levelRank.region > rank) regionId = input.regionId?.trim() || null;
+    if (levelRank.state > rank) stateId = requestedStateId;
+    if (levelRank.zone > rank) zoneId = requestedZoneId;
+    if (levelRank.district > rank) districtId = requestedDistrictId;
   }
 
   return { regionId, stateId, zoneId, districtId, branchId };

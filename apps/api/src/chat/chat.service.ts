@@ -9,6 +9,7 @@ import {
 import { ConversationType, ChatReceiptStatus, Role, UserStatus } from "@repo/types";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthUser } from "../common/auth.types";
+import { stateSeatId, zonalSeatId } from "../common/scope-seats";
 import { ChatGateway } from "./chat.gateway";
 import { ListChatMessagesDto, SendChatMessageDto } from "./dto/chat.dto";
 
@@ -487,16 +488,18 @@ export class ChatService {
       }
     }
 
-    if (user.role === Role.ZONAL_PASTOR && user.zoneId) {
-      await this.ensureZoneConversation(user.zoneId);
-      const zone = user.zone ?? (await this.prisma.zone.findUnique({ where: { id: user.zoneId } }));
+    const zoneSeat = zonalSeatId(user as unknown as AuthUser);
+    if (zoneSeat) {
+      await this.ensureZoneConversation(zoneSeat);
+      const zone = user.zone ?? (await this.prisma.zone.findUnique({ where: { id: zoneSeat } }));
       if (zone?.stateId) {
         await this.ensureStateConversation(zone.stateId);
       }
     }
 
-    if (user.role === Role.STATE_PASTOR && user.stateId) {
-      await this.ensureStateConversation(user.stateId);
+    const stateSeat = stateSeatId(user as unknown as AuthUser);
+    if (stateSeat) {
+      await this.ensureStateConversation(stateSeat);
     }
   }
 

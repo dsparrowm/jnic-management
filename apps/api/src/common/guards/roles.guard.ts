@@ -12,6 +12,28 @@ import { AuthUser } from "../auth.types";
 import { PrismaService } from "../../prisma/prisma.service";
 import { isHrPersonnel } from "./hr-personnel.guard";
 
+export function canActInRequiredRole(user: AuthUser, requiredRole: Role): boolean {
+  if (user.role === requiredRole) return true;
+  if (requiredRole === Role.DISTRICT_PASTOR) {
+    return (
+      Boolean(user.districtId) &&
+      [Role.DISTRICT_PASTOR, Role.ZONAL_PASTOR, Role.STATE_PASTOR, Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR].includes(
+        user.role,
+      )
+    );
+  }
+  if (requiredRole === Role.ZONAL_PASTOR) {
+    return (
+      Boolean(user.zoneId) &&
+      [Role.ZONAL_PASTOR, Role.STATE_PASTOR, Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR].includes(user.role)
+    );
+  }
+  if (requiredRole === Role.STATE_PASTOR) {
+    return Boolean(user.stateId) && [Role.STATE_PASTOR, Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR].includes(user.role);
+  }
+  return false;
+}
+
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(
@@ -30,7 +52,10 @@ export class RolesGuard implements CanActivate {
     }
 
     const { user } = context.switchToHttp().getRequest<{ user: AuthUser }>();
-    if (user && requiredRoles.includes(user.role)) {
+    if (
+      user &&
+      requiredRoles.some((requiredRole) => canActInRequiredRole(user, requiredRole))
+    ) {
       return true;
     }
 
