@@ -10,11 +10,13 @@ import {
   Prisma,
   Role,
   TemplateLevel,
+  TemplateReportAction,
   TemplateReportStatus,
 } from "@repo/database";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthUser } from "../common/auth.types";
 import {
+  ResubmitTemplateReportDto,
   ReviewTemplateReportDto,
   SubmitTemplateReportDto,
 } from "./dto/report-templates.dto";
@@ -51,6 +53,17 @@ const REVIEW_WRITES: Record<TemplateLevel, Record<string, { status: TemplateRepo
     SENIOR: { status: TemplateReportStatus.SENIOR_REVIEWED },
   },
 };
+
+const reportInclude = {
+  template: { include: { directorate: { select: { name: true } } } },
+  serviceUnit: { include: { unitType: true, branch: true } },
+  desk: true,
+  submittedBy: { select: { id: true, name: true, role: true } },
+  reviews: {
+    include: { actor: { select: { id: true, name: true, role: true } } },
+    orderBy: { createdAt: "asc" },
+  },
+} satisfies Prisma.TemplateReportInclude;
 
 @Injectable()
 export class ReportTemplatesService {
@@ -229,94 +242,158 @@ export class ReportTemplatesService {
 
     return this.prisma.templateReport.findMany({
       where: { OR: or },
-      include: {
-        template: { include: { directorate: { select: { name: true } } } },
-        serviceUnit: { include: { unitType: true, branch: true } },
-        desk: true,
-        submittedBy: { select: { id: true, name: true, role: true } },
-      },
+      include: reportInclude,
       orderBy: { createdAt: "desc" },
       take: 100,
     });
   }
 
-  async review(user: AuthUser, reportId: string, dto: ReviewTemplateReportDto) {
-    const report = await this.prisma.templateReport.findUnique({
-      where: { id: reportId },
-      include: { template: true },
-    });
-    if (!report) throw new NotFoundException("Report not found");
-
-    const { assignment } = await this.seatsFor(user);
-    let reviewer: "DESK" | "DIRECTORATE" | "RESIDENT" | "SENIOR" | null = null;
-
-    const inDirectoriate = assignment?.isActive && assignment.directorateId === report.directorateId;
+  private reviewerFor(
+    report: { template: { level: TemplateLevel }; status: TemplateReportStatus; directorateId: string },
+    user: AuthUser,
+    assignment: { isActive: boolean; directorateId: string; office: DirectorateOffice } | null,
+  ): "DESK" | "DIRECTORATE" | "RESIDENT" | "SENIOR" | null {
+    const inDirectorate = assignment?.isActive && assignment.directorateId === report.directorateId;
     if (
       report.template.level === TemplateLevel.UNIT &&
       report.status === TemplateReportStatus.SUBMITTED &&
-      inDirectoriate &&
+      inDirectorate &&
       DESK_OFFICES.has(assignment!.office)
     )
-      reviewer = "DESK";
+      return "DESK";
     if (
-      inDirectoriate &&
+      inDirectorate &&
       DIRECTORATE_OFFICES.has(assignment!.office) &&
       ((report.template.level === TemplateLevel.UNIT &&
         report.status === TemplateReportStatus.DESK_REVIEWED) ||
         (report.template.level === TemplateLevel.DESK &&
           report.status === TemplateReportStatus.SUBMITTED))
     )
-      reviewer = "DIRECTORATE";
+      return "DIRECTORATE";
     if (
       report.template.level === TemplateLevel.DIRECTORATE &&
       report.status === TemplateReportStatus.SUBMITTED &&
       user.role === Role.RESIDENT_PASTOR
     )
-      reviewer = "RESIDENT";
+      return "RESIDENT";
     if (
       report.template.level === TemplateLevel.COUNCIL &&
       report.status === TemplateReportStatus.SUBMITTED &&
       user.role === Role.SENIOR_PASTOR
     )
-      reviewer = "SENIOR";
+      return "SENIOR";
+    return null;
+  }
 
-    if (!reviewer)
+  private async findReport(id: string) {
+    const report = await this.prisma.templateReport.findUnique({
+      where: { id },
+      include: reportInclude,
+    });
+    if (!report) throw new NotFoundException("Report not found");
+    return report;
+  }
+
+  async getReport(user: AuthUser, reportId: string) {
+    const report = await this.findReport(reportId);
+    const { assignment } = await this.seatsFor(user);
+    const reviewer = this.reviewerFor(report, user, assignment);
+    const acted = report.reviews.some((review) => review.actorId === user.id);
+    const canView =
+      report.submittedById === user.id ||
+      reviewer !== null ||
+      acted ||
+      user.role === Role.SENIOR_PASTOR ||
+      user.role === Role.RESIDENT_PASTOR;
+    if (!canView) throw new ForbiddenException("Insufficient permissions");
+    return {
+      ...report,
+      actionable: reviewer !== null,
+      reviewerSeat: reviewer,
+      canCorrect: report.submittedById === user.id && report.status === TemplateReportStatus.RETURNED,
+    };
+  }
+
+  async review(user: AuthUser, reportId: string, dto: ReviewTemplateReportDto) {
+    const report = await this.findReport(reportId);
+    const { assignment } = await this.seatsFor(user);
+    const reviewer = this.reviewerFor(report, user, assignment);
+    if (!reviewer) {
       throw new ForbiddenException("This report is not awaiting your review");
+    }
 
-    const next = REVIEW_WRITES[report.template.level][reviewer].status;
+    const action = dto.action ?? "REVIEW";
+    const note = dto.note?.trim() || null;
+    if (action === "RETURN" && !note) {
+      throw new BadRequestException("Explain what must be corrected before returning the report");
+    }
+
+    const next = action === "RETURN"
+      ? TemplateReportStatus.RETURNED
+      : REVIEW_WRITES[report.template.level][reviewer].status;
     const updated = await this.prisma.templateReport.update({
       where: { id: reportId },
       data: {
         status: next,
-        data: dto.note
-          ? ({ ...(report.data as object), _reviewNotes: [...((report.data as any)?._reviewNotes ?? []), { by: user.id, note: dto.note }] } as Prisma.InputJsonValue)
-          : undefined,
+        reviews: {
+          create: {
+            actorId: user.id,
+            action: action === "RETURN" ? TemplateReportAction.RETURNED : TemplateReportAction.REVIEWED,
+            note,
+          },
+        },
       },
-      include: { template: true },
+      include: reportInclude,
     });
 
     await this.prisma.notification.create({
       data: {
         userId: report.submittedById,
         type: NotificationType.ROLLUP_FORWARDED,
-        title: `${updated.template.name} reviewed`,
-        body: `Your ${updated.template.code} report was marked ${next
-          .toLowerCase()
-          .replace("_", " ")}.`,
-        metadata: { templateReportId: reportId },
+        title: action === "RETURN"
+          ? `${updated.template.name} returned for correction`
+          : `${updated.template.name} reviewed`,
+        body: action === "RETURN"
+          ? `Correction requested: ${note}`
+          : `Your ${updated.template.code} report was marked ${next
+              .toLowerCase()
+              .replace("_", " ")}.${note ? ` Note: ${note}` : ""}`,
+        metadata: { templateReportId: reportId, route: `/directorate-report/${reportId}` },
+      },
+    });
+    if (action !== "RETURN") await this.notifyReviewers(reportId);
+    return this.getReport(user, reportId);
+  }
+
+  async resubmit(user: AuthUser, reportId: string, dto: ResubmitTemplateReportDto) {
+    const report = await this.findReport(reportId);
+    if (report.submittedById !== user.id) {
+      throw new ForbiddenException("Only the submitter can correct this report");
+    }
+    if (report.status !== TemplateReportStatus.RETURNED) {
+      throw new BadRequestException("Only a returned report can be corrected and resubmitted");
+    }
+    await this.prisma.templateReport.update({
+      where: { id: reportId },
+      data: {
+        data: dto.data as Prisma.InputJsonValue,
+        status: TemplateReportStatus.SUBMITTED,
+        reviews: {
+          create: {
+            actorId: user.id,
+            action: TemplateReportAction.RESUBMITTED,
+          },
+        },
       },
     });
     await this.notifyReviewers(reportId);
-    return updated;
+    return this.getReport(user, reportId);
   }
 
   async myReports(user: AuthUser) {
     return this.prisma.templateReport.findMany({
       where: { submittedById: user.id },
-      include: {
-        template: { include: { directorate: { select: { name: true } } } },
-        serviceUnit: { include: { unitType: true, branch: true } },
-      },
+      include: reportInclude,
       orderBy: { createdAt: "desc" },
       take: 50,
     });
@@ -383,7 +460,7 @@ export class ReportTemplatesService {
         type: NotificationType.ROLLUP_FORWARDED,
         title: `${report.template.name} awaiting review`,
         body: `${report.template.directorate.name} · ${report.periodKey} was submitted.`,
-        metadata: { templateReportId: report.id },
+        metadata: { templateReportId: report.id, route: `/directorate-report/${report.id}` },
       })),
     });
   }
