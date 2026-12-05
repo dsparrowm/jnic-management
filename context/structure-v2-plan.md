@@ -34,11 +34,11 @@ The Administration handbook defines D1–D6, and each directorate has its own va
 
 | Template | From → To | Due |
 |---|---|---|
-| **D1** Weekly unit report | Unit Coordinator → Desk Head (cc Branch Pastor) | Mon 12:00 |
-| **D2** Monthly unit report | Unit Coordinator → Desk Head (cc Branch Pastor) | 3rd |
+| **D1** Weekly service unit report | Unit Coordinator → Desk Head (cc Branch Pastor) | Mon 12:00 |
+| **D2** Monthly service unit report | Unit Coordinator → Desk Head (cc Branch Pastor) | 3rd |
 | **D3** Monthly desk report | Desk Head → Director | 5th |
 | **D4** Monthly directorate report | Director → Resident Pastor (cc Senior Pastor) | 7th |
-| **D5** Quarterly review | Director → Executive Council | Pre-council |
+| **D5** Quarterly council review | Director → Executive Council | Pre-council |
 | **D6** Annual report | Director → Senior Pastor / conference | ≤30d after year end |
 
 Same engine serves the territorial B-series (B1 weekly branch → district; B4 consolidated up the line). One `ReportTemplate` + one `Report` submission table with JSON field payload beats bespoke tables per report.

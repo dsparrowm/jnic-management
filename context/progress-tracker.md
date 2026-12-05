@@ -645,3 +645,9 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Backend adds guarded report detail, review/return and submitter resubmission endpoints. Return notes are mandatory; resubmission is limited to the original submitter and only while returned; unrelated users cannot read report detail.
 - Mobile adds `/directorate-report/[id]` with metadata, exact submitted answers, correction banner, audit trail, keyboard-safe correction editing, fixed review actions, deep-link notification routing, and a first-position `Needs my review` inbox in Directorate duties.
 - Migration `20261205233000_directorate_review_workflow`; backend tests 56/56 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` directorate workflow section.
+
+### User-friendly directorate report naming (2026-12-05)
+
+- The management document uses descriptive report titles/routes; D1–D6 are internal template keys, not language users should need to understand. Mobile report surfaces now lead with user-facing names and route/purpose copy: Weekly/Monthly Service Unit Report, Monthly Desk Report, Monthly Directorate Report, Quarterly Council Review, and Annual Directorate Report.
+- Due cards, review inbox, submissions, detail screens, home reporting ladders and submission sheets now show who sends the report to whom (for example `Unit Coordinator → Desk Head`) plus cadence/purpose instead of relying on D-codes.
+- Seed template names and migration `20261205235900_friendly_directorate_report_names` align stored report names with the same user-facing terminology. Android emulator verification passed for director, desk-head and unit-coordinator accounts in light/dark themes.
