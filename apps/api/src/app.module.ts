@@ -8,6 +8,7 @@ import { AppraisalsModule } from "./appraisals/appraisals.module";
 import { AuthModule } from "./auth/auth.module";
 import { CasesModule } from "./cases/cases.module";
 import { ChatModule } from "./chat/chat.module";
+import { CouncilModule } from "./council/council.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { DirectoratesModule } from "./directorates/directorates.module";
 import { EscalationsModule } from "./escalations/escalations.module";
@@ -42,6 +43,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     CasesModule,
     AppraisalsModule,
     ChatModule,
+    CouncilModule,
     DashboardModule,
     DirectoratesModule,
     EscalationsModule,

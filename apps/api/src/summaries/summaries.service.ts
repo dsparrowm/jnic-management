@@ -985,7 +985,11 @@ export class SummariesService {
 
   /** B5: assembled quarterly council view for Senior/Resident Pastor. */
   async getQuarterlyCouncil(user: AuthUser, quarter: number, year: number) {
-    if (!isHqPastor(user.role)) {
+    const isCouncilParticipant =
+      isHqPastor(user.role) ||
+      Boolean(regionalSeatId(user)) ||
+      user.directorate?.office === "DIRECTOR";
+    if (!isCouncilParticipant) {
       throw new ForbiddenException("Insufficient permissions");
     }
     if (quarter < 1 || quarter > 4) {

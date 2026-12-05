@@ -615,3 +615,11 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Corrected reminder alignment: weekly reminders use the Sunday `weekOf` key and B4 reminders target the completed previous month. Monthly B4 filing is backend-blocked before month-end.
 - Mobile Reports exposes a clear `Reporting follow-up` queue; Monthly reports default to the latest completed month, distinguish incomplete months, and hide premature filing actions.
 - Migration `20261205190000_reporting_followup`; backend tests 42/42 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 6.
+
+### Quarterly council minutes and action tracking (2026-12-05)
+
+- Added `CouncilMeeting` minutes and `CouncilAction` decisions/resolutions/follow-up assignments per quarter, with owners, deadlines, in-progress state, completion notes and completion actor tracking.
+- Senior/Resident Pastor and the Administration Directorate director/secretary can record/manage council business; Regional Pastors and Directorate directors can view council material; assigned owners can progress or complete their own actions with a required completion note.
+- B5 quarterly dashboard access now includes legitimate council participants instead of HQ-only users, while unauthorized roles remain backend-forbidden and mobile-hidden.
+- Mobile Reports exposes a clear `Quarterly council` entry; the council screen combines the existing dashboard with minutes, owner/deadline action creation, quick deadline choices, and keyboard-safe completion flows.
+- Migration `20261205210000_council_minutes_actions`; backend tests 46/46 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 7.

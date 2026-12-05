@@ -117,6 +117,18 @@ enum ReportingClosureReason {
   MANUAL
 }
 
+enum CouncilActionKind {
+  DECISION
+  RESOLUTION
+  FOLLOW_UP
+}
+
+enum CouncilActionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+}
+
 enum MonthlySummaryStatus {
   PENDING
   PENDING_LP_APPROVAL
@@ -206,6 +218,10 @@ model User {
   reportingFollowupsAcknowledged ReportingFollowup[] @relation("ReportingFollowupAcknowledgedBy")
   reportingFollowupsEscalated    ReportingFollowup[] @relation("ReportingFollowupEscalatedBy")
   reportingFollowupsClosed       ReportingFollowup[] @relation("ReportingFollowupClosedBy")
+  councilMeetingsCreated   CouncilMeeting[]          @relation("CouncilMeetingCreatedBy")
+  councilActionsOwned      CouncilAction[]           @relation("CouncilActionOwner")
+  councilActionsCreated    CouncilAction[]           @relation("CouncilActionCreatedBy")
+  councilActionsCompleted  CouncilAction[]           @relation("CouncilActionCompletedBy")
   rollupsForwarded         HierarchyWeeklyRollup[]   @relation("RollupForwardedBy")
   personnelMoves           PersonnelMove[]           @relation("PersonnelMoveSubject")
   personnelMovesActed      PersonnelMove[]           @relation("PersonnelMoveActor")
@@ -460,6 +476,45 @@ model TerritorialEscalation {
   @@unique([reportId, kind])
   @@index([currentScopeType, currentScopeId, status])
   @@index([branchId, status])
+}
+
+model CouncilMeeting {
+  id          String   @id @default(cuid())
+  quarter     Int
+  year        Int
+  minutes     String?
+  createdById String
+  createdBy   User     @relation("CouncilMeetingCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  actions     CouncilAction[]
+
+  @@unique([quarter, year])
+}
+
+model CouncilAction {
+  id             String             @id @default(cuid())
+  meetingId      String
+  meeting        CouncilMeeting     @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  kind           CouncilActionKind
+  title          String
+  details        String?
+  ownerId        String
+  owner          User               @relation("CouncilActionOwner", fields: [ownerId], references: [id])
+  dueDate        DateTime
+  status         CouncilActionStatus @default(OPEN)
+  completionNote String?
+  completedById  String?
+  completedBy    User?              @relation("CouncilActionCompletedBy", fields: [completedById], references: [id])
+  completedAt    DateTime?
+  createdById    String
+  createdBy      User               @relation("CouncilActionCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([meetingId, status])
+  @@index([ownerId, status])
 }
 
 model ReportingFollowup {
