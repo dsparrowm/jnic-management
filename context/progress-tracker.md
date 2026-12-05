@@ -64,7 +64,7 @@ Testing: physical device via **Expo Go** + `npm run start:tunnel` (WSL); EAS Sim
 
 ## Current Goal
 
-Phase 7 week 1 hardening. Next: Week 2 hosting (paid API/DB, Vercel, Resend domain, Cloudinary) and Week 3 smoke e2e / UAT.
+Production-readiness critical territorial flows, tracked in `context/production-readiness-critical-flows.md`. Work proceeds one item at a time and an item is complete only after backend/frontend validation plus end-to-end Android emulator verification. Phase 7 week 1 hardening remains in parallel as deployment/hosting work; next after the critical flows: Week 2 hosting (paid API/DB, Vercel, Resend domain, Cloudinary) and Week 3 smoke e2e / UAT.
 
 ## Milestone Status
 
