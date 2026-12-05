@@ -623,3 +623,10 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - B5 quarterly dashboard access now includes legitimate council participants instead of HQ-only users, while unauthorized roles remain backend-forbidden and mobile-hidden.
 - Mobile Reports exposes a clear `Quarterly council` entry; the council screen combines the existing dashboard with minutes, owner/deadline action creation, quick deadline choices, and keyboard-safe completion flows.
 - Migration `20261205210000_council_minutes_actions`; backend tests 46/46 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 7.
+
+### Annual territorial consolidation (2026-12-05)
+
+- Added `/summaries/annual` scoped annual consolidation derived only from approved monthly summaries, never raw ad hoc totals.
+- Zonal, State, Regional and HQ users receive their highest territorial scope; branch-only users are forbidden. Completed months only are included, with B4 filing compliance and approved-data counts made explicit.
+- Mobile Reports exposes an `Annual consolidation` entry and a year-review screen with annual totals, quarterly picture, monthly detail, dark/light readable presentation and a conference-ready plain-text share export that excludes confidential notes.
+- Backend tests 48/48 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 8.

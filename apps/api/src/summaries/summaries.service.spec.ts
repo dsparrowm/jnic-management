@@ -360,3 +360,98 @@ test("an incomplete month cannot be filed early", async () => {
   );
   assert.equal(updates.length, 0);
 });
+
+test("annual consolidation aggregates approved monthly data for the caller's highest territory", async () => {
+  const rows = [
+    {
+      month: 1,
+      year: 2025,
+      totalAdult: 22,
+      totalTeenage: 4,
+      totalChildren: 5,
+      totalMen: 10,
+      totalWomen: 12,
+      totalYouth: 4,
+      totalVisitors: 2,
+      totalConverts: 1,
+      totalTithe: 500,
+      totalOffering: 1000,
+      totalOther: 0,
+      currency: "NGN",
+      newChurches: 1,
+      newMembers: 3,
+      pastorTransfers: 1,
+      pastorVacancies: 2,
+      welfareCasesOpen: 2,
+      welfareCasesResolved: 1,
+      filedAt: new Date("2025-02-05"),
+      filedBy: { name: "Zonal Pastor" },
+    },
+    {
+      month: 2,
+      year: 2025,
+      totalAdult: 42,
+      totalTeenage: 6,
+      totalChildren: 7,
+      totalMen: 20,
+      totalWomen: 22,
+      totalYouth: 6,
+      totalVisitors: 4,
+      totalConverts: 2,
+      totalTithe: 700,
+      totalOffering: 1300,
+      totalOther: 100,
+      currency: "NGN",
+      newChurches: 2,
+      newMembers: 5,
+      pastorTransfers: 0,
+      pastorVacancies: 1,
+      welfareCasesOpen: 1,
+      welfareCasesResolved: 2,
+      filedAt: null,
+      filedBy: null,
+    },
+  ];
+  const findManyArgs: Array<Record<string, unknown>> = [];
+  const prisma = {
+    monthlySummary: {
+      findMany: async (args: Record<string, unknown>) => {
+        findManyArgs.push(args);
+        return rows;
+      },
+    },
+    zone: { findUnique: async () => ({ name: "Victoria Island" }) },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+  (service as unknown as { computeMonthlySummaries: () => Promise<unknown> }).computeMonthlySummaries =
+    async () => ({ reports: [] });
+
+  const result = await service.getAnnualConsolidation(
+    authUser({ zoneId: "zone-1" }),
+    2025,
+  );
+
+  const where = findManyArgs[0].where as Record<string, unknown>;
+  assert.equal(where.scopeType, "ZONE");
+  assert.equal(where.scopeId, "zone-1");
+  assert.equal(where.status, "APPROVED");
+  assert.equal(result.scopeName, "Victoria Island");
+  assert.equal(result.totals.attendance, 86);
+  assert.equal(result.totals.converts, 3);
+  assert.equal(result.totals.income, 3600);
+  assert.equal(result.totals.newChurches, 3);
+  assert.equal(result.totals.newMembers, 8);
+  assert.equal(result.compliance.monthsDue, 12);
+  assert.equal(result.compliance.monthsFiled, 1);
+  assert.equal(result.months.length, 12);
+  assert.equal(result.months[0].filed, true);
+  assert.equal(result.months[1].hasApprovedData, true);
+});
+
+test("annual consolidation rejects branch-only authority", async () => {
+  const service = new SummariesService({} as PrismaService);
+  await assert.rejects(
+    service.getAnnualConsolidation(authUser({ role: Role.BRANCH_PASTOR, branchId: "branch-1" }), 2025),
+    /zonal or higher territorial authority/,
+  );
+});

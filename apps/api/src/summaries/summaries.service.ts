@@ -983,6 +983,151 @@ export class SummariesService {
     };
   }
 
+  private annualScopeForUser(user: AuthUser): { scopeType: SummaryScopeType; scopeId: string } {
+    if (user.role === Role.ADMIN || isHqPastor(user.role)) {
+      return { scopeType: SummaryScopeType.HQ, scopeId: HQ_SCOPE_ID };
+    }
+    const regionId = regionalSeatId(user);
+    if (regionId) return { scopeType: SummaryScopeType.REGION, scopeId: regionId };
+    const stateId = stateSeatId(user);
+    if (stateId) return { scopeType: SummaryScopeType.STATE, scopeId: stateId };
+    const zoneId = zonalSeatId(user);
+    if (zoneId) return { scopeType: SummaryScopeType.ZONE, scopeId: zoneId };
+    throw new ForbiddenException("Annual consolidation requires zonal or higher territorial authority");
+  }
+
+  /** Annual territorial consolidation derived from approved monthly summaries. */
+  async getAnnualConsolidation(user: AuthUser, year: number) {
+    if (!Number.isInteger(year) || year < 2000 || year > 2200) {
+      throw new BadRequestException("Year must be a valid four-digit year");
+    }
+    const scope = this.annualScopeForUser(user);
+    const completedMonths = Array.from({ length: 12 }, (_, index) => index + 1).filter((month) =>
+      monthlyFilingOpen(month, year),
+    );
+
+    // Materialize the monthly aggregates before reading them. Annual review is
+    // intentionally derived from approved monthly data rather than raw ad hoc rows.
+    for (const month of completedMonths) {
+      await this.computeMonthlySummaries(month, year);
+    }
+
+    const rows = await this.prisma.monthlySummary.findMany({
+      where: {
+        scopeType: scope.scopeType as PrismaSummaryScopeType,
+        scopeId: scope.scopeId,
+        year,
+        month: { in: completedMonths },
+        status: PrismaMonthlySummaryStatus.APPROVED,
+      },
+      include: { filedBy: { select: { name: true } } },
+      orderBy: { month: "asc" },
+    });
+    const byMonth = new Map(rows.map((row) => [row.month, row]));
+    const emptyMonth = (month: number) => ({
+      month,
+      monthLabel: this.formatMonthLabel(month, year),
+      attendance: 0,
+      visitors: 0,
+      converts: 0,
+      income: 0,
+      newChurches: 0,
+      newMembers: 0,
+      pastorTransfers: 0,
+      pastorVacancies: 0,
+      welfareCasesOpen: 0,
+      welfareCasesResolved: 0,
+      filed: false,
+      filedByName: null as string | null,
+      hasApprovedData: false,
+    });
+    const months = completedMonths.map((month) => {
+      const row = byMonth.get(month);
+      if (!row) return emptyMonth(month);
+      const attendance = row.totalAdult + row.totalTeenage + row.totalChildren;
+      return {
+        month,
+        monthLabel: this.formatMonthLabel(month, year),
+        attendance,
+        visitors: row.totalVisitors,
+        converts: row.totalConverts,
+        income: Number(row.totalTithe) + Number(row.totalOffering) + Number(row.totalOther),
+        newChurches: row.newChurches,
+        newMembers: row.newMembers,
+        pastorTransfers: row.pastorTransfers,
+        pastorVacancies: row.pastorVacancies,
+        welfareCasesOpen: row.welfareCasesOpen,
+        welfareCasesResolved: row.welfareCasesResolved,
+        filed: row.filedAt != null,
+        filedByName: row.filedBy?.name ?? null,
+        hasApprovedData: true,
+      };
+    });
+
+    const totals = months.reduce(
+      (acc, month) => ({
+        attendance: acc.attendance + month.attendance,
+        visitors: acc.visitors + month.visitors,
+        converts: acc.converts + month.converts,
+        income: acc.income + month.income,
+        newChurches: acc.newChurches + month.newChurches,
+        newMembers: acc.newMembers + month.newMembers,
+        pastorTransfers: acc.pastorTransfers + month.pastorTransfers,
+        pastorVacancies: acc.pastorVacancies + month.pastorVacancies,
+        welfareCasesOpen: acc.welfareCasesOpen + month.welfareCasesOpen,
+        welfareCasesResolved: acc.welfareCasesResolved + month.welfareCasesResolved,
+      }),
+      {
+        attendance: 0,
+        visitors: 0,
+        converts: 0,
+        income: 0,
+        newChurches: 0,
+        newMembers: 0,
+        pastorTransfers: 0,
+        pastorVacancies: 0,
+        welfareCasesOpen: 0,
+        welfareCasesResolved: 0,
+      },
+    );
+    const quarters = [1, 2, 3, 4].map((quarter) => {
+      const quarterMonths = months.filter((month) => Math.ceil(month.month / 3) === quarter);
+      return {
+        quarter,
+        label: `Q${quarter}`,
+        attendance: quarterMonths.reduce((sum, month) => sum + month.attendance, 0),
+        visitors: quarterMonths.reduce((sum, month) => sum + month.visitors, 0),
+        converts: quarterMonths.reduce((sum, month) => sum + month.converts, 0),
+        income: quarterMonths.reduce((sum, month) => sum + month.income, 0),
+        newChurches: quarterMonths.reduce((sum, month) => sum + month.newChurches, 0),
+        monthsFiled: quarterMonths.filter((month) => month.filed).length,
+        monthsDue: quarterMonths.length,
+      };
+    });
+    const currency = rows.find((row) => row.currency)?.currency ?? "NGN";
+    const scopeName = await this.resolveScopeName(scope.scopeType, scope.scopeId);
+    return {
+      year,
+      label: `${year} Annual Consolidation`,
+      scopeType: scope.scopeType,
+      scopeId: scope.scopeId,
+      scopeName,
+      currency,
+      generatedAt: new Date().toISOString(),
+      totals,
+      quarters,
+      months,
+      compliance: {
+        monthsDue: completedMonths.length,
+        monthsWithApprovedData: rows.length,
+        monthsFiled: months.filter((month) => month.filed).length,
+        filingRate: completedMonths.length
+          ? Math.round((months.filter((month) => month.filed).length / completedMonths.length) * 100)
+          : null,
+      },
+    };
+  }
+
   /** B5: assembled quarterly council view for Senior/Resident Pastor. */
   async getQuarterlyCouncil(user: AuthUser, quarter: number, year: number) {
     const isCouncilParticipant =

@@ -43,6 +43,11 @@ export class SummariesController {
     });
   }
 
+  @Get("annual")
+  annualConsolidation(@CurrentUser() user: AuthUser, @Query("year") year: string) {
+    return this.summariesService.getAnnualConsolidation(user, Number(year));
+  }
+
   @Get("quarterly")
   quarterlyCouncil(@CurrentUser() user: AuthUser, @Query() query: QuarterlyCouncilDto) {
     return this.summariesService.getQuarterlyCouncil(user, query.quarter, query.year);
