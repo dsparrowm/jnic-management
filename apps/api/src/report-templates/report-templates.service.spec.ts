@@ -203,3 +203,144 @@ test("unrelated users cannot read report detail or contents", async () => {
     /Insufficient permissions/,
   );
 });
+
+test("unit submissions are routed only to the parent desk head", async () => {
+  const creates: Array<Record<string, unknown>> = [];
+  const assignmentQueries: Array<Record<string, unknown>> = [];
+  const notificationBatches: Array<Array<Record<string, unknown>>> = [];
+  const unitType = {
+    id: "unit-type-1",
+    directorateId: "directorate-1",
+    deskId: "followup-desk",
+    name: "Follow-up Unit",
+    directorate: { id: "directorate-1", name: "Missions Directorate" },
+  };
+  const unit = {
+    id: "service-unit-1",
+    branchId: "branch-1",
+    coordinatorId: "coordinator-1",
+    unitType,
+    branch: { id: "branch-1", name: "JNIC Akpabuyo", address: null, state: { name: "Cross River State" } },
+  };
+  const template = {
+    id: "template-d1",
+    active: true,
+    directorateId: "directorate-1",
+    code: "D1",
+    name: "Weekly Service Unit Report",
+    level: TemplateLevel.UNIT,
+    cadence: "WEEKLY",
+    dueDay: 1,
+    fields: [],
+    directorate: { id: "directorate-1", name: "Missions Directorate" },
+  };
+  const createdReport = {
+    id: "unit-report-1",
+    templateId: template.id,
+    directorateId: "directorate-1",
+    deskId: "followup-desk",
+    serviceUnitId: unit.id,
+    branchId: unit.branchId,
+    periodKey: "2026-W49",
+    data: {},
+    status: TemplateReportStatus.SUBMITTED,
+    submittedById: "coordinator-1",
+    template,
+  };
+  const prisma = {
+    serviceUnit: {
+      findMany: async () => [unit],
+      findUnique: async () => unit,
+    },
+    directorateAssignment: {
+      findUnique: async () => null,
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        assignmentQueries.push(where);
+        return where.deskId === "followup-desk" ? [{ userId: "followup-head" }] : [];
+      },
+    },
+    reportTemplate: {
+      findUnique: async () => template,
+      findMany: async () => [template],
+    },
+    templateReport: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        creates.push(data);
+        return createdReport;
+      },
+      findUnique: async () => createdReport,
+    },
+    notification: {
+      createMany: async ({ data }: { data: Array<Record<string, unknown>> }) => {
+        notificationBatches.push(data);
+        return { count: data.length };
+      },
+    },
+  } as unknown as PrismaService;
+
+  const service = new ReportTemplatesService(prisma);
+  await service.submit(
+    authUser({ id: "coordinator-1", email: "coordinator@example.com" }),
+    template.id,
+    {
+      periodKey: "2026-W49",
+      scope: { serviceUnitId: unit.id },
+      data: { prepared_by: "Coordinator" },
+    },
+  );
+
+  assert.equal(creates[0].deskId, "followup-desk");
+  assert.equal(assignmentQueries[0].deskId, "followup-desk");
+  assert.equal(notificationBatches.length, 1);
+  assert.deepEqual(notificationBatches[0].map((n) => n.userId), ["followup-head"]);
+});
+
+test("only the matching desk head can open a submitted unit report", async () => {
+  const unitReport = report({
+    deskId: "followup-desk",
+    serviceUnitId: "service-unit-1",
+    template: {
+      id: "template-d1",
+      name: "Weekly Service Unit Report",
+      code: "D1",
+      level: TemplateLevel.UNIT,
+      directorate: { name: "Missions Directorate" },
+    },
+  });
+  const assignments: Record<string, Record<string, unknown>> = {
+    "followup-head": {
+      userId: "followup-head",
+      directorateId: "directorate-1",
+      deskId: "followup-desk",
+      office: DirectorateOffice.DESK_HEAD,
+      isActive: true,
+      directorate: { id: "directorate-1", name: "Missions Directorate" },
+      desk: { id: "followup-desk", name: "Follow-up and Discipleship" },
+    },
+    "outreach-head": {
+      userId: "outreach-head",
+      directorateId: "directorate-1",
+      deskId: "outreach-desk",
+      office: DirectorateOffice.DESK_HEAD,
+      isActive: true,
+      directorate: { id: "directorate-1", name: "Missions Directorate" },
+      desk: { id: "outreach-desk", name: "Evangelism and Outreach" },
+    },
+  };
+  const prisma = {
+    serviceUnit: { findMany: async () => [] },
+    directorateAssignment: {
+      findUnique: async ({ where }: { where: { userId: string } }) => assignments[where.userId] ?? null,
+    },
+    templateReport: { findUnique: async () => unitReport },
+  } as unknown as PrismaService;
+  const service = new ReportTemplatesService(prisma);
+
+  const visible = await service.getReport(authUser({ id: "followup-head" }), "report-1");
+  assert.equal(visible.actionable, true);
+  assert.equal(visible.reviewerSeat, "DESK");
+  await assert.rejects(
+    service.getReport(authUser({ id: "outreach-head" }), "report-1"),
+    /Insufficient permissions/,
+  );
+});

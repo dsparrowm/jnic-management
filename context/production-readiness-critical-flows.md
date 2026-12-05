@@ -132,3 +132,31 @@ UX requirement: every fix must be planned UX-first. Users must not hunt for feat
 **Validation.** Backend tests 56/56 pass, including unit coverage for mandatory return notes, audit creation, submitter-only correction, resubmission lifecycle and forbidden detail access. API and mobile typechecks pass. Direct API lifecycle verification passed: submit → director queue/detail → return with note → submitter correction/resubmit → director review/final audit. Android emulator verification passed end-to-end using disposable local accounts `deskhead@test.local` and `director@test.local`: director inbox/detail/actions, mandatory correction note, keyboard-safe return sheet, returned banner/trail, desk-head editable correction and keyboard handling, resubmission, director final review, dark-theme readability, and clean zonal access denial. Focused regression confirmed `Needs my review` ordering and immediate validation-error clearing.
 
 **Evidence.** Contact sheet `/home/ubuntu/jnic-test-artifacts/dr-contact.jpg`; final audit `/home/ubuntu/jnic-test-artifacts/dr-final-audit-trail-light.png`; dark detail `/home/ubuntu/jnic-test-artifacts/dr-detail-dark.png`; access denial `/home/ubuntu/jnic-test-artifacts/dr-zonal-access-denied.png`; regression ordering `/home/ubuntu/jnic-test-artifacts/drreg-needs-review-ordering.png`; validation clearing `/home/ubuntu/jnic-test-artifacts/drreg-validation-clears.png`.
+
+## Production infrastructure blocker
+
+### Render free-plan cold start and database expiry — status: Accepted temporary testing limitation
+
+**Problem.** Production API availability is not yet production-grade because `render.yaml` declares the API web service and Postgres database on Render `free` plans. Render's own documentation says free instances must not be used for production applications. Free web services spin down after 15 minutes without inbound traffic and take about one minute to spin back up; free Render Postgres databases expire 30 days after creation unless upgraded.
+
+**Observed evidence (2026-12-05).** While Davies's preview app showed `Can't reach the server`, direct checks showed `/health` repeatedly timing out even though the service later became warm and returned 200. After warming, the exact Davies production account logged in successfully and `/dashboard/pastor` returned 200 in roughly 0.5–1.2 seconds. This rules out the preview channel, localhost baking, account permissions, and the Home dashboard endpoint as the root cause.
+
+**Required outcome before real production launch.** Production API and database must run on always-on paid Render compute plans or equivalent always-on infrastructure. Minimum current Render compute guidance: web service `0.5c-512mb` (about $7/month) and Postgres `0.1c-256mb` (about $6/month), before any workspace/platform fees, bandwidth, storage, or future scaling. Mobile retry improvements are only mitigation, not a substitute for always-on production infrastructure.
+
+**Davies decision (2026-12-05).** Remain on the free plan while the product is still in testing; upgrade after the production-ready feature set is complete. Until then, cold starts after idle periods are an accepted testing limitation. This decision does not close the production-readiness blocker; it explicitly defers it.
+
+**Mobile mitigation already shipped.** Preview OTA `9e54b52a` added bounded timeouts and automatic retries for safe GET requests. Preview OTA `f633f61c` extends the retry window and distinguishes a slow/waking server from a true offline-device failure. Preview OTA `0ca0f7c4` retries login during cold starts and avoids expiring local sessions merely because refresh networking failed. Preview OTA `3220afcd` removes stale native API-url fallback resolution. These reduce user-facing failures but cannot remove the approximately one-minute free-plan cold start.
+
+## Post-critical directorate routing defect
+
+### Unit-to-desk report routing — status: Implemented locally, pending backend deployment
+
+**Problem.** Davies requested a live production routing test on 2026-12-05: a Member/coordinator of the Missions Directorate Follow-up Unit outside Ugep should submit a report and the Follow-up Desk Head should receive it. The test account was placed in JNIC Akpabuyo, Zone 2, Cross River State (Ikom is in Zone 1), assigned as coordinator of the Follow-up Unit, activated, and used to submit Weekly Service Unit Report `2026-W49` (`cmxb0igvy004lcm4irs9b9k6s`).
+
+**Defect exposed.** The report reached the correct Follow-up and Discipleship desk head because the legacy backend notified every Missions desk head, but the same broad routing also exposed it to Dave Peter, the unrelated Evangelism and Outreach desk head. The data model had no parent-desk relationship on `BranchUnitType`, and unit reports were created with `deskId: null`, so exact desk routing/enforcement was impossible.
+
+**Implemented correction.** `BranchUnitType.deskId` is now required and explicitly mapped for all 34 seeded unit types. Unit submissions copy the parent desk onto `TemplateReport.deskId`; review queues, report-detail authorization and reviewer notifications are restricted to that desk. A desk head in another desk can no longer open or act on the report. Directorate leadership still receives the report after desk review.
+
+**Data migration.** `20261205230029_unit_type_desk_routing` backfills every existing unit type and existing unit report. `20261205230525_cleanup_misrouted_unit_report_notifications` removes legacy notifications sent to non-owning desk heads, including the incorrect broad-routing artifact produced by this production test once deployed. `20261205230237_normalize_truncated_index_names` only normalizes PostgreSQL-truncated index names created by earlier migrations.
+
+**Validation.** Backend tests 58/58 pass, including exact parent-desk notification routing and wrong-desk access denial. Database/API typechecks pass. Local migration and seed verification show zero unmapped unit types and zero unit reports without desks. This fix is backend-only; no mobile UX/OTA change is required. Production behavior remains unfixed until the backend branch is merged/deployed and migrations run.

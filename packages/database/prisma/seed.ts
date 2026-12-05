@@ -10,7 +10,7 @@ type DirectorateSeed = {
   name: string;
   mandate: string;
   desks: { name: string; duties: string[] }[];
-  branchUnits: string[];
+  branchUnits: { name: string; desk: string }[];
   reportFields?: Record<string, string[]>;
 };
 
@@ -57,10 +57,11 @@ async function seedDirectorates() {
       create: { key: d.key, name: d.name, mandate: d.mandate, sortOrder },
     });
 
+    const deskIds = new Map<string, string>();
     let deskOrder = 0;
     for (const desk of d.desks) {
       deskOrder += 1;
-      await prisma.desk.upsert({
+      const row = await prisma.desk.upsert({
         where: { directorateId_name: { directorateId: directorate.id, name: desk.name } },
         update: { duties: desk.duties, sortOrder: deskOrder },
         create: {
@@ -70,15 +71,25 @@ async function seedDirectorates() {
           sortOrder: deskOrder,
         },
       });
+      deskIds.set(desk.name, row.id);
     }
 
     let unitOrder = 0;
-    for (const unitName of d.branchUnits) {
+    for (const unit of d.branchUnits) {
       unitOrder += 1;
+      const deskId = deskIds.get(unit.desk);
+      if (!deskId) {
+        throw new Error(`Desk ${unit.desk} not found for ${unit.name} in ${d.name}`);
+      }
       await prisma.branchUnitType.upsert({
-        where: { directorateId_name: { directorateId: directorate.id, name: unitName } },
-        update: { sortOrder: unitOrder },
-        create: { directorateId: directorate.id, name: unitName, sortOrder: unitOrder },
+        where: { directorateId_name: { directorateId: directorate.id, name: unit.name } },
+        update: { sortOrder: unitOrder, deskId },
+        create: {
+          directorateId: directorate.id,
+          deskId,
+          name: unit.name,
+          sortOrder: unitOrder,
+        },
       });
     }
   }
