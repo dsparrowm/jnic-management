@@ -991,8 +991,11 @@ export class SummariesService {
     if (!summary) {
       throw new NotFoundException("Monthly summary not found");
     }
-    if (summary.status === PrismaMonthlySummaryStatus.APPROVED) {
-      throw new BadRequestException("Approved summaries cannot be re-filed");
+    if (
+      summary.scopeType === PrismaSummaryScopeType.HQ &&
+      summary.status === PrismaMonthlySummaryStatus.APPROVED
+    ) {
+      throw new BadRequestException("Approved national summaries cannot be re-filed");
     }
 
     const ownsScope =
