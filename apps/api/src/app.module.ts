@@ -18,6 +18,7 @@ import { OnboardingModule } from "./onboarding/onboarding.module";
 import { OrgModule } from "./org/org.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RemindersModule } from "./reminders/reminders.module";
+import { ReportingFollowupsModule } from "./reporting-followups/reporting-followups.module";
 import { ReportsModule } from "./reports/reports.module";
 import { ReportTemplatesModule } from "./report-templates/report-templates.module";
 import { SummariesModule } from "./summaries/summaries.module";
@@ -52,6 +53,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     NotificationsModule,
     SummariesModule,
     RemindersModule,
+    ReportingFollowupsModule,
     UsersModule,
   ],
   providers: [

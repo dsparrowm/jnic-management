@@ -86,6 +86,11 @@ type VisibleSummaryScope = {
   relation: "own" | "incoming";
 };
 
+
+export function monthlyFilingOpen(month: number, year: number, now = new Date()): boolean {
+  return now >= new Date(Date.UTC(year, month, 1, 0, 0, 0));
+}
+
 @Injectable()
 export class SummariesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -1137,6 +1142,9 @@ export class SummariesService {
 
     if (!ownsScope) {
       throw new ForbiddenException("Only the scope's pastor files its B4 report");
+    }
+    if (!monthlyFilingOpen(summary.month, summary.year)) {
+      throw new BadRequestException("B4 filing opens after the month ends");
     }
 
     return this.prisma.monthlySummary.update({

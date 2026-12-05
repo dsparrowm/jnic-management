@@ -606,3 +606,12 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Actions implemented: acknowledge, resolve with required note, close, and escalate upward with notification to the receiving level.
 - Mobile Reports exposes a clear `Territorial care` entry and care queue with Open/Closed/All filters plus keyboard-safe action sheets.
 - Migration `20261205170000_territorial_escalations`; backend tests 35/35 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 5.
+
+### Reporting follow-up lifecycle (2026-12-05)
+
+- Added `ReportingFollowup` accountability rows for weekly B1 and monthly B4 filings, with due/late/acknowledged/escalated/closed lifecycle state and automatic closure when the required filing is submitted.
+- Weekly deadlines use Monday 12:00 Africa/Lagos and monthly B4 deadlines use the 7th after month-end; lifecycle sync runs hourly and ownership routes to the next manned territorial supervisor.
+- Follow-up owners can acknowledge, escalate upward with notification, or manually close only with an explanation; responsible pastors and prior actors retain read-only visibility while HQ retains final authority.
+- Corrected reminder alignment: weekly reminders use the Sunday `weekOf` key and B4 reminders target the completed previous month. Monthly B4 filing is backend-blocked before month-end.
+- Mobile Reports exposes a clear `Reporting follow-up` queue; Monthly reports default to the latest completed month, distinguish incomplete months, and hide premature filing actions.
+- Migration `20261205190000_reporting_followup`; backend tests 42/42 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 6.

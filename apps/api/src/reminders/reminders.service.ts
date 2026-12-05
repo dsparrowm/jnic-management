@@ -6,7 +6,9 @@ import {
   Role,
   SummaryScopeType,
 } from "@repo/database";
+import { computeWeekOf, getTodayInLagos, parseReportDate } from "@repo/types";
 import { PrismaService } from "../prisma/prisma.service";
+import { ReportingFollowupsService } from "../reporting-followups/reporting-followups.service";
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -14,25 +16,22 @@ function startOfDay(d: Date) {
   return x;
 }
 
-function mondayOf(date: Date) {
-  const d = startOfDay(date);
-  const dow = (d.getDay() + 6) % 7; // Monday = 0
-  d.setDate(d.getDate() - dow);
-  return d;
-}
 
 @Injectable()
 export class RemindersService {
   private readonly logger = new Logger(RemindersService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reportingFollowups: ReportingFollowupsService,
+  ) {}
 
   /** Mon 11:00 — B1 weekly reports are due at noon; nudge unfilled branch pastors. */
   @Cron("0 11 * * 1")
   async remindWeeklyReports() {
-    const weekOf = mondayOf(new Date());
+    const weekOf = computeWeekOf(getTodayInLagos());
     const reported = await this.prisma.weeklyReport.findMany({
-      where: { weekOf },
+      where: { weekOf: parseReportDate(weekOf) },
       select: { branchId: true },
     });
     const reportedIds = new Set(reported.map((r) => r.branchId));
@@ -51,6 +50,12 @@ export class RemindersService {
       "Your branch's weekly report (B1) is due today at 12:00. Submit it from the Weekly tab.",
     );
     this.logger.log(`weekly reminder: ${due.length} branch pastors nudged`);
+  }
+
+  /** Hourly lifecycle sync: create due rows, mark late rows, and close filed reports. */
+  @Cron(CronExpression.EVERY_HOUR)
+  async syncReportingFollowups() {
+    await this.reportingFollowups.syncCurrent();
   }
 
   /** 3rd of month, 09:00 — monthly directorate reports (D-forms) are due. */
@@ -80,8 +85,9 @@ export class RemindersService {
   @Cron("0 9 7 * *")
   async remindTerritoryFilings() {
     const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    const month = currentMonth === 1 ? 12 : currentMonth - 1;
+    const year = currentMonth === 1 ? now.getFullYear() - 1 : now.getFullYear();
     const scopes: {
       scopeType: SummaryScopeType;
       role: Role;

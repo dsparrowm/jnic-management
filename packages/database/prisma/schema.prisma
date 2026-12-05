@@ -99,6 +99,24 @@ enum TerritorialEscalationStatus {
   CLOSED
 }
 
+enum ReportingCycleType {
+  WEEKLY_B1
+  MONTHLY_B4
+}
+
+enum ReportingFollowupStatus {
+  DUE
+  LATE
+  ESCALATED
+  ACKNOWLEDGED
+  CLOSED
+}
+
+enum ReportingClosureReason {
+  FILED
+  MANUAL
+}
+
 enum MonthlySummaryStatus {
   PENDING
   PENDING_LP_APPROVAL
@@ -185,6 +203,9 @@ model User {
   escalationsResolved      TerritorialEscalation[]   @relation("EscalationResolvedBy")
   escalationsClosed        TerritorialEscalation[]   @relation("EscalationClosedBy")
   escalationsEscalated     TerritorialEscalation[]   @relation("EscalationEscalatedBy")
+  reportingFollowupsAcknowledged ReportingFollowup[] @relation("ReportingFollowupAcknowledgedBy")
+  reportingFollowupsEscalated    ReportingFollowup[] @relation("ReportingFollowupEscalatedBy")
+  reportingFollowupsClosed       ReportingFollowup[] @relation("ReportingFollowupClosedBy")
   rollupsForwarded         HierarchyWeeklyRollup[]   @relation("RollupForwardedBy")
   personnelMoves           PersonnelMove[]           @relation("PersonnelMoveSubject")
   personnelMovesActed      PersonnelMove[]           @relation("PersonnelMoveActor")
@@ -439,6 +460,38 @@ model TerritorialEscalation {
   @@unique([reportId, kind])
   @@index([currentScopeType, currentScopeId, status])
   @@index([branchId, status])
+}
+
+model ReportingFollowup {
+  id                  String                  @id @default(cuid())
+  cycleType           ReportingCycleType
+  subjectScopeType    SummaryScopeType
+  subjectScopeId      String
+  subjectLabel        String
+  periodKey           String
+  dueAt               DateTime
+  lateAfter           DateTime
+  status              ReportingFollowupStatus @default(DUE)
+  ownerScopeType      SummaryScopeType
+  ownerScopeId        String
+  acknowledgedById    String?
+  acknowledgedBy      User?                   @relation("ReportingFollowupAcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt      DateTime?
+  escalatedById       String?
+  escalatedBy         User?                   @relation("ReportingFollowupEscalatedBy", fields: [escalatedById], references: [id])
+  escalatedAt         DateTime?
+  escalationNote      String?
+  closureReason       ReportingClosureReason?
+  closureNote         String?
+  closedById          String?
+  closedBy            User?                   @relation("ReportingFollowupClosedBy", fields: [closedById], references: [id])
+  closedAt            DateTime?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  @@unique([cycleType, subjectScopeType, subjectScopeId, periodKey])
+  @@index([ownerScopeType, ownerScopeId, status])
+  @@index([status, dueAt])
 }
 
 model MonthlySummary {

@@ -3,7 +3,7 @@ import test from "node:test";
 import { Role } from "@repo/types";
 import type { AuthUser } from "../common/auth.types";
 import type { PrismaService } from "../prisma/prisma.service";
-import { SummariesService } from "./summaries.service";
+import { SummariesService, monthlyFilingOpen } from "./summaries.service";
 
 function authUser(overrides: Partial<AuthUser>): AuthUser {
   return {
@@ -47,6 +47,8 @@ test("an approved zone aggregate can still receive its B4 filing", async () => {
     scopeType: "ZONE",
     scopeId: "zone-1",
     status: "APPROVED",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     welfareNote: null,
     plansNote: null,
@@ -69,6 +71,8 @@ test("an approved HQ summary cannot be re-filed", async () => {
     scopeType: "HQ",
     scopeId: "hq",
     status: "APPROVED",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     welfareNote: null,
     plansNote: null,
@@ -91,6 +95,8 @@ test("a pastor cannot file another zone's B4", async () => {
     scopeType: "ZONE",
     scopeId: "zone-2",
     status: "PENDING",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     welfareNote: null,
     plansNote: null,
@@ -259,6 +265,8 @@ test("B4 filing persists the complete management-document fields", async () => {
     scopeType: "STATE",
     scopeId: "state-1",
     status: "APPROVED",
+    month: 11,
+    year: 2026,
     newChurches: 0,
     newMembers: 0,
     pastorTransfers: 0,
@@ -306,6 +314,8 @@ test("omitted B4 notes preserve previously saved values", async () => {
     scopeType: "ZONE",
     scopeId: "zone-1",
     status: "PENDING",
+    month: 11,
+    year: 2026,
     newChurches: 1,
     welfareNote: "Existing welfare note",
     sensitiveNote: "Existing sensitive note",
@@ -321,4 +331,32 @@ test("omitted B4 notes preserve previously saved values", async () => {
   assert.equal(data.newChurches, 2);
   assert.equal(data.welfareNote, "Existing welfare note");
   assert.equal(data.sensitiveNote, "Existing sensitive note");
+});
+
+
+test("monthly B4 filing opens only after the month ends", () => {
+  assert.equal(monthlyFilingOpen(11, 2026, new Date("2026-11-30T23:59:59Z")), false);
+  assert.equal(monthlyFilingOpen(11, 2026, new Date("2026-12-01T00:00:00Z")), true);
+});
+
+test("an incomplete month cannot be filed early", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-current",
+    scopeType: "ZONE",
+    scopeId: "zone-1",
+    status: "PENDING",
+    month: 12,
+    year: 2099,
+    newChurches: 0,
+  });
+
+  await assert.rejects(
+    service.fileMonthlySummary(
+      authUser({ zoneId: "zone-1" }),
+      "summary-current",
+      { welfareNote: "Too early" },
+    ),
+    /B4 filing opens after the month ends/,
+  );
+  assert.equal(updates.length, 0);
 });
