@@ -10,6 +10,7 @@ import { CasesModule } from "./cases/cases.module";
 import { ChatModule } from "./chat/chat.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { DirectoratesModule } from "./directorates/directorates.module";
+import { EscalationsModule } from "./escalations/escalations.module";
 import { FilesModule } from "./files/files.module";
 import { HealthModule } from "./health/health.module";
 import { NotificationsModule } from "./notifications/notifications.module";
@@ -42,6 +43,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     ChatModule,
     DashboardModule,
     DirectoratesModule,
+    EscalationsModule,
     OnboardingModule,
     OrgModule,
     FilesModule,

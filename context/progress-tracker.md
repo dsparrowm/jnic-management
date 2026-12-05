@@ -598,3 +598,11 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - `MonthlySummary` now persists the complete pastor-authored B4 inputs: new members, outreach/church-planting narrative, pastor transfers/vacancies, personnel movement, structured welfare counts and notes, challenges, HQ support requests, confidential sensitive matters, and next-quarter plans.
 - Mobile filing groups the inputs by purpose so the form remains understandable, keeps computed attendance/finance automatic, separates confidential matters, and reviews the same grouped content in detail sheets.
 - Migration `20261205150000_complete_b4_fields`; backend tests 31/31 pass; API/mobile typechecks pass; full Android emulator filing/review verification passed. Detailed evidence: `context/production-readiness-critical-flows.md` item 4.
+
+### Territorial escalation care queue (2026-12-05)
+
+- Weekly pastoral issues and prayer/support requests now generate `TerritorialEscalation` work items automatically, including lazy backfill for legacy reports.
+- Items route to the nearest manned district/zone/state/region/HQ level; only the owning territorial pastor can act, while HQ retains final-authority intervention. Branch owners and prior actors can follow outcomes read-only.
+- Actions implemented: acknowledge, resolve with required note, close, and escalate upward with notification to the receiving level.
+- Mobile Reports exposes a clear `Territorial care` entry and care queue with Open/Closed/All filters plus keyboard-safe action sheets.
+- Migration `20261205170000_territorial_escalations`; backend tests 35/35 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 5.

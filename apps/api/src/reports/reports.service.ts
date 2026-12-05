@@ -36,6 +36,7 @@ import {
   zonalSeatId,
 } from "../common/scope-seats";
 import { EmailService } from "../email/email.service";
+import { EscalationsService } from "../escalations/escalations.service";
 import { getWebAppUrl } from "../common/web-origin";
 import { PrismaService } from "../prisma/prisma.service";
 import { ListWeeklyReportsDto } from "./dto/list-weekly-reports.dto";
@@ -78,6 +79,7 @@ export class ReportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly escalationsService: EscalationsService,
   ) {}
 
   private assertWeeklyReportSubmitter(user: AuthUser): string {
@@ -494,6 +496,7 @@ export class ReportsService {
       );
     }
 
+    await this.escalationsService.syncReport(report.id);
     return toWeeklyReportView(report, { editableForUserId: user.id });
   }
 
@@ -617,6 +620,7 @@ export class ReportsService {
       });
     });
 
+    await this.escalationsService.syncReport(updated.id);
     return toWeeklyReportView(updated, { editableForUserId: user.id });
   }
 

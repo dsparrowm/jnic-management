@@ -86,6 +86,19 @@ enum SummaryScopeType {
   HQ
 }
 
+enum TerritorialEscalationKind {
+  PASTORAL_ISSUE
+  PRAYER_SUPPORT
+}
+
+enum TerritorialEscalationStatus {
+  OPEN
+  ACKNOWLEDGED
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
 enum MonthlySummaryStatus {
   PENDING
   PENDING_LP_APPROVAL
@@ -105,6 +118,7 @@ enum NotificationType {
   REPORT_MISSED
   SUMMARY_APPROVED
   ROLLUP_FORWARDED
+  ESCALATION_UPDATE
 }
 
 enum ConversationType {
@@ -167,6 +181,10 @@ model User {
   orgChangeReviews         OrgChangeRequest[]        @relation("OrgChangeReviewedBy")
   summaryApprovals         MonthlySummary[]          @relation("SummaryApprovedBy")
   summaryFilings           MonthlySummary[]          @relation("SummaryFiledBy")
+  escalationsAcknowledged  TerritorialEscalation[]   @relation("EscalationAcknowledgedBy")
+  escalationsResolved      TerritorialEscalation[]   @relation("EscalationResolvedBy")
+  escalationsClosed        TerritorialEscalation[]   @relation("EscalationClosedBy")
+  escalationsEscalated     TerritorialEscalation[]   @relation("EscalationEscalatedBy")
   rollupsForwarded         HierarchyWeeklyRollup[]   @relation("RollupForwardedBy")
   personnelMoves           PersonnelMove[]           @relation("PersonnelMoveSubject")
   personnelMovesActed      PersonnelMove[]           @relation("PersonnelMoveActor")
@@ -271,9 +289,10 @@ model Branch {
   branchPastorId String?   @unique
   branchPastor   User?     @relation("BranchPastor", fields: [branchPastorId], references: [id])
 
-  users         User[]         @relation("UserBranch")
-  serviceUnits  ServiceUnit[]
-  weeklyReports WeeklyReport[]
+  users                 User[]                  @relation("UserBranch")
+  serviceUnits          ServiceUnit[]
+  weeklyReports         WeeklyReport[]
+  territorialEscalation TerritorialEscalation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -329,9 +348,10 @@ model WeeklyReport {
   prayerRequests String?
   nextWeekPlans  String?
 
-  attendance Attendance?
-  finance    Finance?
-  feedback   Feedback[]
+  attendance            Attendance?
+  finance               Finance?
+  feedback              Feedback[]
+  territorialEscalation TerritorialEscalation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -385,6 +405,40 @@ model Feedback {
   createdAt  DateTime     @default(now())
 
   @@index([reportId])
+}
+
+model TerritorialEscalation {
+  id               String                     @id @default(cuid())
+  reportId         String
+  report           WeeklyReport               @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  branchId         String
+  branch           Branch                     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  kind             TerritorialEscalationKind
+  status           TerritorialEscalationStatus @default(OPEN)
+  content          String
+  currentScopeType SummaryScopeType
+  currentScopeId   String
+  acknowledgedById String?
+  acknowledgedBy   User?                      @relation("EscalationAcknowledgedBy", fields: [acknowledgedById], references: [id])
+  acknowledgedAt   DateTime?
+  resolutionNote   String?
+  resolvedById     String?
+  resolvedBy       User?                      @relation("EscalationResolvedBy", fields: [resolvedById], references: [id])
+  resolvedAt       DateTime?
+  closureNote      String?
+  closedById       String?
+  closedBy         User?                      @relation("EscalationClosedBy", fields: [closedById], references: [id])
+  closedAt         DateTime?
+  escalatedById    String?
+  escalatedBy      User?                      @relation("EscalationEscalatedBy", fields: [escalatedById], references: [id])
+  escalatedAt      DateTime?
+  escalationNote   String?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  @@unique([reportId, kind])
+  @@index([currentScopeType, currentScopeId, status])
+  @@index([branchId, status])
 }
 
 model MonthlySummary {
