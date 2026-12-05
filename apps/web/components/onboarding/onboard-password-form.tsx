@@ -31,6 +31,15 @@ export function OnboardPasswordForm({ token }: { token: string }) {
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [validating, setValidating] = useState(true);
+  const mobileDeepLink = `jnlop://onboard/${encodeURIComponent(token)}`;
+
+  useEffect(() => {
+    if (!/Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent)) return;
+    const timer = window.setTimeout(() => {
+      window.location.href = mobileDeepLink;
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [mobileDeepLink]);
 
   useEffect(() => {
     api
@@ -124,6 +133,12 @@ export function OnboardPasswordForm({ token }: { token: string }) {
           </p>
         )}
       </div>
+
+      <Button asChild variant="outline" className="mb-5 w-full">
+        <a href={mobileDeepLink}>
+          Already installed? Open in mobile app
+        </a>
+      </Button>
 
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-2">
