@@ -164,6 +164,7 @@ export class SummariesService {
     const branchTotals = new Map<string, AggregateTotals>();
     const zoneTotals = new Map<string, AggregateTotals>();
     const stateTotals = new Map<string, AggregateTotals>();
+    const regionTotals = new Map<string, AggregateTotals>();
     const hqTotals = this.emptyTotals();
 
     const branchNames = new Map<string, string>();
@@ -174,6 +175,8 @@ export class SummariesService {
       const branchId = report.branch.id;
       const zoneId = report.branch.zone?.id ?? null;
       const stateId = report.branch.stateId;
+      const regionId =
+        report.branch.state.regionId ?? report.branch.zone?.state.regionId ?? null;
 
       branchNames.set(branchId, report.branch.name);
       if (zoneId && report.branch.zone) {
@@ -186,6 +189,7 @@ export class SummariesService {
         [stateTotals, stateId],
       ];
       if (zoneId) scopes.push([zoneTotals, zoneId]);
+      if (regionId) scopes.push([regionTotals, regionId]);
 
       for (const [map, id] of scopes) {
         const current = map.get(id) ?? this.emptyTotals();
@@ -270,6 +274,9 @@ export class SummariesService {
     }
     for (const [scopeId, totals] of stateTotals) {
       await upsert(PrismaSummaryScopeType.STATE, scopeId, totals, PrismaMonthlySummaryStatus.APPROVED);
+    }
+    for (const [scopeId, totals] of regionTotals) {
+      await upsert(PrismaSummaryScopeType.REGION, scopeId, totals, PrismaMonthlySummaryStatus.APPROVED);
     }
     if (reports.length > 0) {
       await upsert(

@@ -106,3 +106,77 @@ test("a pastor cannot file another zone's B4", async () => {
   );
   assert.equal(updates.length, 0);
 });
+
+test("monthly aggregation creates regional summaries from branch reports", async () => {
+  const upserts: Array<Record<string, unknown>> = [];
+  const report = {
+    weekOf: new Date(Date.UTC(2026, 11, 6)),
+    branchId: "branch-1",
+    branch: {
+      id: "branch-1",
+      name: "VI Main Campus",
+      zoneId: "zone-1",
+      stateId: "state-1",
+      state: { id: "state-1", name: "Lagos State", regionId: "region-1" },
+      zone: {
+        id: "zone-1",
+        name: "Victoria Island",
+        stateId: "state-1",
+        state: { id: "state-1", name: "Lagos State", regionId: "region-1" },
+      },
+    },
+    attendance: {
+      adultCount: 0,
+      teenageCount: 0,
+      childrenCount: 10,
+      menCount: 20,
+      womenCount: 30,
+      youthCount: 15,
+      firstTimeVisitors: 4,
+      newConverts: 2,
+    },
+    finance: { tithe: 100000, offering: 50000, other: 10000, currency: "NGN" },
+  };
+  const prisma = {
+    weeklyReport: {
+      findMany: async () => [report],
+    },
+    monthlySummary: {
+      findUnique: async () => null,
+      upsert: async (args: Record<string, unknown>) => {
+        upserts.push(args);
+        return args.create;
+      },
+    },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+
+  await (service as unknown as {
+    computeMonthlySummaries(month: number, year: number): Promise<unknown>;
+  }).computeMonthlySummaries(12, 2026);
+
+  const scopeTypes = upserts.map((entry) => {
+    const where = entry.where as {
+      scopeType_scopeId_month_year: { scopeType: string; scopeId: string };
+    };
+    return `${where.scopeType_scopeId_month_year.scopeType}:${where.scopeType_scopeId_month_year.scopeId}`;
+  });
+  assert.ok(scopeTypes.includes("REGION:region-1"));
+  assert.ok(scopeTypes.includes("STATE:state-1"));
+  assert.ok(scopeTypes.includes("ZONE:zone-1"));
+
+  const regional = upserts.find((entry) => {
+    const where = entry.where as {
+      scopeType_scopeId_month_year: { scopeType: string };
+    };
+    return where.scopeType_scopeId_month_year.scopeType === "REGION";
+  });
+  const create = regional?.create as Record<string, unknown>;
+  assert.equal(create.totalMen, 20);
+  assert.equal(create.totalWomen, 30);
+  assert.equal(create.totalYouth, 15);
+  assert.equal(create.totalChildren, 10);
+  assert.equal(create.totalVisitors, 4);
+  assert.equal(create.totalConverts, 2);
+  assert.equal(create.totalTithe, 100000);
+});

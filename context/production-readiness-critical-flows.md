@@ -21,7 +21,7 @@ UX requirement: every fix must be planned UX-first. Users must not hunt for feat
 
 **Verification standard.** Sign in as each relevant territorial role in the Android emulator, locate the B4 path without instruction, open the correct scope, and confirm non-eligible roles do not see or access the route.
 
-### 2. Regional monthly summary generation — status: Not started
+### 2. Regional monthly summary generation — status: Done
 
 **Problem.** Monthly summaries are computed for branch, zone, state and HQ, but not `REGION`. Although schema and filing endpoints know about regional summaries, no regional monthly summary rows are created, so Regional pastors cannot file proper regional B4 reports.
 
@@ -91,3 +91,5 @@ UX requirement: every fix must be planned UX-first. Users must not hunt for feat
 | ---- | ---- | ------ |
 | 2026-12-05 | 1 | Started: UX/navigation audit begun. |
 | 2026-12-05 | 1 | Done: zonal/state/regional/HQ users now get an explicit Monthly reports path from the dock and Reports screen; administration/member routes remain blocked. Fixed the hidden filing blocker where auto-approved lower-scope aggregates could never receive B4. Backend tests 25/25 pass; API and mobile typechecks pass. Android emulator evidence against a disposable local API: zonal user filed B4 end-to-end in light and dark themes; fixed-footer keyboard verification passed with both File and Cancel fully visible; admin tab/card/direct-route access remained blocked. Evidence contact sheets: `/home/ubuntu/jnic-test-artifacts/b4local-contact.jpg`, `/home/ubuntu/jnic-test-artifacts/b4dark-proof-contact.jpg`, `/home/ubuntu/jnic-test-artifacts/b4fix-contact.jpg`. |
+
+| 2026-12-05 | 2 | Done: monthly aggregation now creates `REGION` summaries with correct totals, coverage and reporting rate. Backend regression coverage added; suite 26/26 passes and API typecheck passes. Android emulator evidence against disposable local API: `regional@jnic.org` saw only `National Region`, correct totals (`75 attendance · ₦160,000`), `B4 due`, filed regional B4 end-to-end in light/dark with keyboard-safe fixed footer, and the row changed to `B4 filed by National Regional Pastor`. Evidence contact sheet: `/home/ubuntu/jnic-test-artifacts/b4regional-contact.jpg`. |
