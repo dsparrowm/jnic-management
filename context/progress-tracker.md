@@ -563,6 +563,11 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 
 
 
+
+### Reassignment parent-region correction (2026-12-05)
+
+- Upward `regionId` input is ignored for lower primary territorial roles and derived from the selected state/zone/district/branch instead, preventing stale inherited regions from blocking cross-region reassignment.
+
 ### Mobile-first onboarding deep link (2026-12-05)
 
 - Web onboarding now attempts the installed mobile app on phones and provides an explicit “Open in mobile app” fallback using `jnlop://onboard/<token>`.
