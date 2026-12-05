@@ -562,6 +562,12 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - `GET /appraisals/counts` — non-identifying totals ("Appraisals completed" feeds D-report fields); `GET /appraisals/my-access` drives mobile visibility; `/appraisals` screen + HR desk entry.
 
 
+
+### Mobile-first onboarding deep link (2026-12-05)
+
+- Web onboarding now attempts the installed mobile app on phones and provides an explicit “Open in mobile app” fallback using `jnlop://onboard/<token>`.
+- The HTTPS web form remains the fallback when the mobile app is not installed.
+
 ### Primary + acting territorial seats (2026-12-05)
 
 - `User.role` remains the primary/highest office; explicit lower scope FKs are acting seats and may be cleared independently later.
