@@ -651,3 +651,9 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - The management document uses descriptive report titles/routes; D1–D6 are internal template keys, not language users should need to understand. Mobile report surfaces now lead with user-facing names and route/purpose copy: Weekly/Monthly Service Unit Report, Monthly Desk Report, Monthly Directorate Report, Quarterly Council Review, and Annual Directorate Report.
 - Due cards, review inbox, submissions, detail screens, home reporting ladders and submission sheets now show who sends the report to whom (for example `Unit Coordinator → Desk Head`) plus cadence/purpose instead of relying on D-codes.
 - Seed template names and migration `20261205235900_friendly_directorate_report_names` align stored report names with the same user-facing terminology. Android emulator verification passed for director, desk-head and unit-coordinator accounts in light/dark themes.
+
+### Directorate report-form prefill (2026-12-05)
+
+- Report forms now prefill identity, scope and period metadata instead of asking users to re-enter what the system already knows. Weekly/monthly service-unit forms prefill branch/location, branch/unit, unit/week-ending, month and prepared-by; desk forms prefill desk/month and prepared-by name/date; directorate forms prefill directorate/month, quarter or year.
+- Prefill remains editable, preserves user edits when switching scopes, and displays a short explanation so users know why the values are already present. Phone-aware prepared-by fields use the authenticated user's phone; date-aware variants use the current Lagos date.
+- Backend auth/session payloads now retain `phone`, and report-template unit scopes expose unit, branch, branch address and state metadata needed for accurate prefill. Backend tests 56/56 pass; API/mobile typechecks pass; Android emulator verification passed for unit coordinator, desk head and director forms.
