@@ -638,3 +638,10 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Added migration `20261205230000_clear_inherited_acting_seats`: on deployment it clears pre-release inherited lower scope ids that could otherwise be misread as acting seats. Real acting seats must be explicitly assigned after deployment.
 - Production prerequisite: merge/deploy the backend branch to Render. `scripts/render-build.sh` runs `prisma migrate deploy`; no production deployment has been performed from this session.
 - Android emulator verification passed end-to-end using a regional pastor with an acting Lagos State seat. Detailed evidence: `context/production-readiness-critical-flows.md` item 9.
+
+### Directorate report review workflow (2026-12-05)
+
+- Template reports now use a production-grade review lifecycle with `RETURNED` status and append-only `TemplateReportReview` audit rows for review, return and resubmission events.
+- Backend adds guarded report detail, review/return and submitter resubmission endpoints. Return notes are mandatory; resubmission is limited to the original submitter and only while returned; unrelated users cannot read report detail.
+- Mobile adds `/directorate-report/[id]` with metadata, exact submitted answers, correction banner, audit trail, keyboard-safe correction editing, fixed review actions, deep-link notification routing, and a first-position `Needs my review` inbox in Directorate duties.
+- Migration `20261205233000_directorate_review_workflow`; backend tests 56/56 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` directorate workflow section.

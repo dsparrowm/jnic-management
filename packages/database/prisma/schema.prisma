@@ -35,10 +35,17 @@ enum TemplateCadence {
 
 enum TemplateReportStatus {
   SUBMITTED
+  RETURNED
   DESK_REVIEWED
   DIRECTOR_REVIEWED
   RESIDENT_REVIEWED
   SENIOR_REVIEWED
+}
+
+enum TemplateReportAction {
+  REVIEWED
+  RETURNED
+  RESUBMITTED
 }
 
 enum DirectorateOffice {
@@ -230,6 +237,7 @@ model User {
   appraisals               PersonnelAppraisal[]     @relation("AppraisalSubject")
   appraisalsReviewed       PersonnelAppraisal[]     @relation("AppraisalReviewer")
   refreshTokens            RefreshToken[]
+  templateReportReviews    TemplateReportReview[] @relation("TemplateReportReviewActor")
   conversationParticipants ConversationParticipant[]
   chatMessages             ChatMessage[]
   chatMessageReceipts      ChatMessageReceipt[]
@@ -813,12 +821,28 @@ model TemplateReport {
   status        TemplateReportStatus @default(SUBMITTED)
   submittedById String
   submittedBy   User                 @relation("TemplateReports", fields: [submittedById], references: [id], onDelete: Cascade)
+  reviews       TemplateReportReview[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([directorateId, status])
   @@index([templateId, periodKey])
+}
+
+/// Append-only directorate report review/correction audit trail.
+model TemplateReportReview {
+  id        String               @id @default(cuid())
+  reportId  String
+  report    TemplateReport       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  actorId   String
+  actor     User                 @relation("TemplateReportReviewActor", fields: [actorId], references: [id], onDelete: Cascade)
+  action    TemplateReportAction
+  note      String?
+  createdAt DateTime             @default(now())
+
+  @@index([reportId, createdAt])
+  @@index([actorId])
 }
 
 /// HR audit trail: every personnel move (territory reassign, directorate

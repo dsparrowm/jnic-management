@@ -3,6 +3,7 @@ import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { AuthUser } from "../common/auth.types";
 import {
+  ResubmitTemplateReportDto,
   ReviewTemplateReportDto,
   SubmitTemplateReportDto,
 } from "./dto/report-templates.dto";
@@ -38,6 +39,20 @@ export class ReportTemplatesController {
     @Body() dto: SubmitTemplateReportDto,
   ): Promise<unknown> {
     return this.reportTemplates.submit(user, id, dto);
+  }
+
+  @Get("reports/:id")
+  getReport(@CurrentUser() user: AuthUser, @Param("id") id: string): Promise<unknown> {
+    return this.reportTemplates.getReport(user, id);
+  }
+
+  @Post("reports/:id/resubmit")
+  resubmit(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() dto: ResubmitTemplateReportDto,
+  ): Promise<unknown> {
+    return this.reportTemplates.resubmit(user, id, dto);
   }
 
   @Post("reports/:id/review")

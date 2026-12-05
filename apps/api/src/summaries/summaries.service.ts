@@ -1224,7 +1224,7 @@ export class SummariesService {
         byDirectorate.get(r.directorateId) ??
         { name: r.directorate.name, submitted: 0, reviewed: 0 };
       entry.submitted += 1;
-      if (r.status !== "SUBMITTED") entry.reviewed += 1;
+      if (r.status !== "SUBMITTED" && r.status !== "RETURNED") entry.reviewed += 1;
       byDirectorate.set(r.directorateId, entry);
     }
 

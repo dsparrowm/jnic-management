@@ -34,7 +34,16 @@ export class SubmitTemplateReportDto {
 
 export class ReviewTemplateReportDto {
   @IsOptional()
+  @IsIn(["REVIEW", "RETURN"])
+  action?: "REVIEW" | "RETURN";
+
+  @IsOptional()
   @IsString()
   @MaxLength(2000)
   note?: string;
+}
+
+export class ResubmitTemplateReportDto {
+  @IsObject()
+  data!: Record<string, unknown>;
 }
