@@ -17,7 +17,11 @@ export async function resolveAndValidateOrgAssignment(
   role: Role,
   input: OrgAssignmentInput,
 ): Promise<ResolvedOrgAssignment> {
-  let regionId = input.regionId?.trim() || null;
+  const requestedRegionId = input.regionId?.trim() || null;
+  let regionId =
+    role === Role.REGIONAL_PASTOR || role === Role.RESIDENT_PASTOR
+      ? requestedRegionId
+      : null;
   let stateId = input.stateId?.trim() || null;
   let zoneId = input.zoneId?.trim() || null;
   let districtId = input.districtId?.trim() || null;
@@ -133,7 +137,7 @@ export async function resolveAndValidateOrgAssignment(
   };
   const rank = primaryRank[role];
   if (rank !== undefined) {
-    if (levelRank.region > rank) regionId = input.regionId?.trim() || null;
+    if (levelRank.region > rank) regionId = requestedRegionId;
     if (levelRank.state > rank) stateId = requestedStateId;
     if (levelRank.zone > rank) zoneId = requestedZoneId;
     if (levelRank.district > rank) districtId = requestedDistrictId;
