@@ -1183,13 +1183,13 @@
   ],
   "sharedTemplates": {
     "D1": {
-      "name": "Weekly Unit Report",
+      "name": "Weekly Service Unit Report",
       "from": "Branch Service Unit Coordinator",
       "to": "Desk Head (copy Branch Pastor)",
       "due": "Monday, 12:00"
     },
     "D2": {
-      "name": "Monthly Unit Report",
+      "name": "Monthly Service Unit Report",
       "from": "Branch Service Unit Coordinator",
       "to": "Desk Head (copy Branch Pastor)",
       "due": "3rd of the month"
@@ -1229,7 +1229,7 @@
       ]
     },
     "D5": {
-      "name": "Quarterly Directorate Review",
+      "name": "Quarterly Council Review",
       "from": "Director",
       "to": "Executive Council",
       "due": "Before each council meeting",
