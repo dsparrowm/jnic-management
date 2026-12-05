@@ -79,6 +79,13 @@ type AggregateTotals = {
 
 type WeekBucket = AggregateTotals & { weekOf: string; weekLabel: string };
 
+type VisibleSummaryScope = {
+  scopeType: SummaryScopeType;
+  scopeId: string;
+  scopeName: string;
+  relation: "own" | "incoming";
+};
+
 @Injectable()
 export class SummariesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -312,32 +319,129 @@ export class SummariesService {
     return [...byWeek.values()].sort((a, b) => a.weekOf.localeCompare(b.weekOf));
   }
 
-  private getVisibleScopeFilters(user: AuthUser): Array<{
-    scopeType: SummaryScopeType;
-    scopeId: string;
-    scopeName: string;
-  }> {
+  private async getVisibleScopeFilters(user: AuthUser): Promise<VisibleSummaryScope[]> {
+    const scopes: VisibleSummaryScope[] = [];
+    const seen = new Set<string>();
+    const addScope = (scope: VisibleSummaryScope) => {
+      const key = `${scope.scopeType}:${scope.scopeId}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      scopes.push(scope);
+    };
+
     if (user.role === Role.ADMIN || isHqPastor(user.role)) {
-      return [{ scopeType: SummaryScopeType.HQ, scopeId: HQ_SCOPE_ID, scopeName: "National" }];
+      addScope({
+        scopeType: SummaryScopeType.HQ,
+        scopeId: HQ_SCOPE_ID,
+        scopeName: "National",
+        relation: "own",
+      });
+
+      // HQ receives regional B4 filings. States not yet assigned to a region
+      // report directly upward until the territorial structure is completed.
+      const [regions, ungroupedStates] = await Promise.all([
+        this.prisma.region.findMany({
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        }),
+        this.prisma.state.findMany({
+          where: { regionId: null },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        }),
+      ]);
+      for (const region of regions) {
+        addScope({
+          scopeType: SummaryScopeType.REGION,
+          scopeId: region.id,
+          scopeName: region.name,
+          relation: "incoming",
+        });
+      }
+      for (const state of ungroupedStates) {
+        addScope({
+          scopeType: SummaryScopeType.STATE,
+          scopeId: state.id,
+          scopeName: state.name,
+          relation: "incoming",
+        });
+      }
+      return scopes;
     }
+
     // Every seat the user holds, widest first — a dual-seated pastor (e.g.
     // regional + acting state) sees each scope they serve.
-    const scopes: Array<{ scopeType: SummaryScopeType; scopeId: string; scopeName: string }> = [];
     const regionId = regionalSeatId(user);
     if (regionId) {
-      scopes.push({ scopeType: SummaryScopeType.REGION, scopeId: regionId, scopeName: "My region" });
+      addScope({
+        scopeType: SummaryScopeType.REGION,
+        scopeId: regionId,
+        scopeName: "My region",
+        relation: "own",
+      });
     }
     const stateId = stateSeatId(user);
     if (stateId) {
-      scopes.push({ scopeType: SummaryScopeType.STATE, scopeId: stateId, scopeName: "My state" });
+      addScope({
+        scopeType: SummaryScopeType.STATE,
+        scopeId: stateId,
+        scopeName: "My state",
+        relation: "own",
+      });
     }
     const zoneId = zonalSeatId(user);
     if (zoneId) {
-      scopes.push({ scopeType: SummaryScopeType.ZONE, scopeId: zoneId, scopeName: "My zone" });
+      addScope({
+        scopeType: SummaryScopeType.ZONE,
+        scopeId: zoneId,
+        scopeName: "My zone",
+        relation: "own",
+      });
     }
     if (user.role === Role.BRANCH_PASTOR && user.branchId) {
-      scopes.push({ scopeType: SummaryScopeType.BRANCH, scopeId: user.branchId, scopeName: "My branch" });
+      addScope({
+        scopeType: SummaryScopeType.BRANCH,
+        scopeId: user.branchId,
+        scopeName: "My branch",
+        relation: "own",
+      });
     }
+
+    // The B4 chain is direct and least-privilege: state pastors review the
+    // zones beneath them; regional pastors review the states beneath them.
+    // Lower scopes the user personally owns remain in "own" rather than
+    // duplicating as incoming work.
+    if (regionId) {
+      const childStates = await this.prisma.state.findMany({
+        where: { regionId },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      });
+      for (const state of childStates) {
+        addScope({
+          scopeType: SummaryScopeType.STATE,
+          scopeId: state.id,
+          scopeName: state.name,
+          relation: "incoming",
+        });
+      }
+    }
+    if (stateId) {
+      const childZones = await this.prisma.zone.findMany({
+        where: { stateId },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      });
+      for (const zone of childZones) {
+        addScope({
+          scopeType: SummaryScopeType.ZONE,
+          scopeId: zone.id,
+          scopeName: zone.name,
+          relation: "incoming",
+        });
+      }
+    }
+
     return scopes;
   }
 
@@ -489,13 +593,7 @@ export class SummariesService {
   private async resolveRequestScopes(
     user: AuthUser,
     options?: { scopeType?: SummaryScopeType; scopeId?: string },
-  ): Promise<
-    Array<{
-      scopeType: SummaryScopeType;
-      scopeId: string;
-      scopeName: string;
-    }>
-  > {
+  ): Promise<VisibleSummaryScope[]> {
     if (!options?.scopeType) {
       return this.getVisibleScopeFilters(user);
     }
@@ -510,6 +608,7 @@ export class SummariesService {
           scopeType: SummaryScopeType.HQ,
           scopeId: HQ_SCOPE_ID,
           scopeName: "National",
+          relation: "own",
         },
       ];
     }
@@ -529,6 +628,7 @@ export class SummariesService {
           scopeType: SummaryScopeType.STATE,
           scopeId: state.id,
           scopeName: state.name,
+          relation: "incoming",
         },
       ];
     }
@@ -551,13 +651,13 @@ export class SummariesService {
       branchesTotal = await this.prisma.branch.count();
     } else if (scopeType === SummaryScopeType.STATE) {
       branchesTotal = await this.prisma.branch.count({
-        where: { zone: { stateId: scopeId } },
+        where: { stateId: scopeId },
       });
     } else if (scopeType === SummaryScopeType.ZONE) {
       branchesTotal = await this.prisma.branch.count({ where: { zoneId: scopeId } });
     } else if (scopeType === SummaryScopeType.REGION) {
       branchesTotal = await this.prisma.branch.count({
-        where: { zone: { state: { regionId: scopeId } } },
+        where: { state: { regionId: scopeId } },
       });
     } else if (scopeType === SummaryScopeType.BRANCH) {
       branchesTotal = 1;
@@ -797,6 +897,7 @@ export class SummariesService {
           scopeType: record.scopeType,
           scopeId: record.scopeId,
           scopeName,
+          scopeRelation: scope.relation,
           month: record.month,
           year: record.year,
           status: record.status,

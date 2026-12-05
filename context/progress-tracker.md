@@ -586,3 +586,9 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Optional home branches no longer populate lower acting seats merely through branch ancestry: zonal pastors keep `districtId` null unless explicitly seated there, state pastors keep zone/district seats null unless explicitly seated, and regional pastors retain an optional `branchId` without lower seats.
 - Added `apps/api/src/common/org-assignment.spec.ts` coverage for zonal/state/regional home branches and explicit acting seats.
 - `RolesGuard` now honors acting scope seats for scope-pastor routes: a higher pastor carrying the relevant lower `districtId`/`zoneId`/`stateId` passes the coarse role gate, while the report service still enforces the exact scope. Added `apps/api/src/common/roles-guard.spec.ts`.
+### Upward B4 review chain (2026-12-05)
+
+- Monthly-summary visibility now follows the direct B4 chain: state pastors review child zonal filings, regional pastors review child state filings, and HQ/resident/senior users review regional filings plus ungrouped states.
+- API responses explicitly classify each row as `own` or `incoming`; mobile groups Monthly reports into `Your territory` and `Incoming filings`, with read-only detail review sheets and no inappropriate filing action on incoming scopes.
+- State/regional branch coverage now counts zone-less branches correctly.
+- Backend tests 29/29 pass; API/mobile typechecks pass; Android emulator verification passed across zonal, state, regional and HQ accounts in dark/light themes. Detailed evidence: `context/production-readiness-critical-flows.md` item 3.
