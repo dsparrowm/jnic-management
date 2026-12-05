@@ -180,3 +180,75 @@ test("monthly aggregation creates regional summaries from branch reports", async
   assert.equal(create.totalConverts, 2);
   assert.equal(create.totalTithe, 100000);
 });
+
+test("state pastors see their own state and incoming zonal filings only", async () => {
+  const prisma = {
+    zone: {
+      findMany: async () => [{ id: "zone-1", name: "Victoria Island" }],
+    },
+    state: { findMany: async () => [] },
+    region: { findMany: async () => [] },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+
+  const scopes = await (service as unknown as {
+    getVisibleScopeFilters(user: AuthUser): Promise<Array<Record<string, unknown>>>;
+  }).getVisibleScopeFilters(authUser({ role: Role.STATE_PASTOR, stateId: "state-1" }));
+
+  assert.deepEqual(
+    scopes.map((scope) => [scope.scopeType, scope.scopeId, scope.relation]),
+    [
+      ["STATE", "state-1", "own"],
+      ["ZONE", "zone-1", "incoming"],
+    ],
+  );
+});
+
+test("regional pastors see their own region and incoming state filings only", async () => {
+  const prisma = {
+    zone: { findMany: async () => [] },
+    state: {
+      findMany: async () => [{ id: "state-1", name: "Lagos State" }],
+    },
+    region: { findMany: async () => [] },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+
+  const scopes = await (service as unknown as {
+    getVisibleScopeFilters(user: AuthUser): Promise<Array<Record<string, unknown>>>;
+  }).getVisibleScopeFilters(authUser({ role: Role.REGIONAL_PASTOR, regionId: "region-1" }));
+
+  assert.deepEqual(
+    scopes.map((scope) => [scope.scopeType, scope.scopeId, scope.relation]),
+    [
+      ["REGION", "region-1", "own"],
+      ["STATE", "state-1", "incoming"],
+    ],
+  );
+});
+
+test("HQ sees national plus incoming regional and ungrouped-state filings", async () => {
+  const prisma = {
+    zone: { findMany: async () => [] },
+    state: {
+      findMany: async () => [{ id: "state-ungrouped", name: "Ungrouped State" }],
+    },
+    region: {
+      findMany: async () => [{ id: "region-1", name: "National Region" }],
+    },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+
+  const scopes = await (service as unknown as {
+    getVisibleScopeFilters(user: AuthUser): Promise<Array<Record<string, unknown>>>;
+  }).getVisibleScopeFilters(authUser({ role: Role.RESIDENT_PASTOR }));
+
+  assert.deepEqual(
+    scopes.map((scope) => [scope.scopeType, scope.scopeId, scope.relation]),
+    [
+      ["HQ", "hq", "own"],
+      ["REGION", "region-1", "incoming"],
+      ["STATE", "state-ungrouped", "incoming"],
+    ],
+  );
+});
