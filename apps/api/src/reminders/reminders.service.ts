@@ -7,6 +7,7 @@ import {
   SummaryScopeType,
 } from "@repo/database";
 import { computeWeekOf, getTodayInLagos, parseReportDate } from "@repo/types";
+import { seatRoles } from "../common/scope-seats";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReportingFollowupsService } from "../reporting-followups/reporting-followups.service";
 
@@ -84,41 +85,66 @@ export class RemindersService {
   /** 7th of month, 09:00 — B4 territory filings due from zonal/state/regional pastors. */
   @Cron("0 9 7 * *")
   async remindTerritoryFilings() {
-    const now = new Date();
-    const currentMonth = now.getMonth() + 1;
+    const [nowYear, currentMonth] = getTodayInLagos().split("-").map(Number);
     const month = currentMonth === 1 ? 12 : currentMonth - 1;
-    const year = currentMonth === 1 ? now.getFullYear() - 1 : now.getFullYear();
-    const scopes: {
+    const year = currentMonth === 1 ? nowYear - 1 : nowYear;
+    type SeatUser = {
+      id: string;
+      role: Role;
+      zoneId: string | null;
+      stateId: string | null;
+      regionId: string | null;
+    };
+    const scopes: Array<{
       scopeType: SummaryScopeType;
       role: Role;
-      scopeId: (u: { zoneId: string | null; stateId: string | null; regionId: string | null }) => string | null;
-    }[] = [
-      { scopeType: SummaryScopeType.ZONE, role: Role.ZONAL_PASTOR, scopeId: (u) => u.zoneId },
-      { scopeType: SummaryScopeType.STATE, role: Role.STATE_PASTOR, scopeId: (u) => u.stateId },
-      { scopeType: SummaryScopeType.REGION, role: Role.REGIONAL_PASTOR, scopeId: (u) => u.regionId },
+      label: string;
+      scopeId: (u: SeatUser) => string | null;
+    }> = [
+      { scopeType: SummaryScopeType.ZONE, role: Role.ZONAL_PASTOR, label: "zonal", scopeId: (u) => u.zoneId },
+      { scopeType: SummaryScopeType.STATE, role: Role.STATE_PASTOR, label: "state", scopeId: (u) => u.stateId },
+      { scopeType: SummaryScopeType.REGION, role: Role.REGIONAL_PASTOR, label: "regional", scopeId: (u) => u.regionId },
     ];
-    const userIds = new Set<string>();
-    for (const { scopeType, role, scopeId } of scopes) {
-      const filed = await this.prisma.monthlySummary.findMany({
-        where: { scopeType, month, year, filedAt: { not: null } },
-        select: { scopeId: true },
-      });
-      const filedIds = new Set(filed.map((f) => f.scopeId));
-      const pastors = await this.prisma.user.findMany({
-        where: { role, status: "ACTIVE" },
-        select: { id: true, zoneId: true, stateId: true, regionId: true },
-      });
-      for (const p of pastors) {
-        const id = scopeId(p);
-        if (id && !filedIds.has(id)) userIds.add(p.id);
+    const [filed, pastors] = await Promise.all([
+      this.prisma.monthlySummary.findMany({
+        where: {
+          scopeType: { in: scopes.map((scope) => scope.scopeType) },
+          month,
+          year,
+          filedAt: { not: null },
+        },
+        select: { scopeType: true, scopeId: true },
+      }),
+      this.prisma.user.findMany({
+        where: {
+          role: { in: [...new Set(scopes.flatMap((scope) => seatRoles(scope.role)))] },
+          status: "ACTIVE",
+        },
+        select: { id: true, role: true, zoneId: true, stateId: true, regionId: true },
+      }),
+    ]);
+    const filedIds = new Set(filed.map((f) => `${f.scopeType}:${f.scopeId}`));
+    const dueByUser = new Map<string, Set<string>>();
+    for (const scope of scopes) {
+      const allowedRoles = seatRoles(scope.role);
+      for (const pastor of pastors) {
+        if (!allowedRoles.includes(pastor.role)) continue;
+        const id = scope.scopeId(pastor);
+        if (!id || filedIds.has(`${scope.scopeType}:${id}`)) continue;
+        const existing = dueByUser.get(pastor.id) ?? new Set<string>();
+        existing.add(scope.label);
+        dueByUser.set(pastor.id, existing);
       }
     }
-    await this.notify(
-      [...userIds],
-      "Territory report (B4) due today",
-      "Your consolidated territory report (B4) is due today, the 7th. File it from the Summaries tab.",
-    );
-    this.logger.log(`territory reminder: ${userIds.size} pastors nudged`);
+    for (const [userId, labels] of dueByUser) {
+      const hierarchyOrder = { regional: 0, state: 1, zonal: 2 } as Record<string, number>;
+      const sorted = [...labels].sort((a, b) => hierarchyOrder[a] - hierarchyOrder[b]);
+      const body = sorted.length === 1
+        ? `Your ${sorted[0]} consolidated territory report (B4) is due today, the 7th. File it from Monthly reports.`
+        : `You have ${sorted.length} consolidated territory reports (B4) due today: ${sorted.join(", ")}. File each one from Monthly reports.`;
+      await this.notify([userId], "Territory report (B4) due today", body);
+    }
+    this.logger.log(`territory reminder: ${dueByUser.size} pastors nudged`);
   }
 
   private async notify(userIds: string[], title: string, body: string) {

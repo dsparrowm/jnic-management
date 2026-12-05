@@ -455,3 +455,58 @@ test("annual consolidation rejects branch-only authority", async () => {
     /zonal or higher territorial authority/,
   );
 });
+
+test("an acting state seat can file its own state B4", async () => {
+  const { service, updates } = serviceWithSummary({
+    id: "summary-acting-state",
+    scopeType: "STATE",
+    scopeId: "state-acting",
+    status: "APPROVED",
+    month: 11,
+    year: 2026,
+    newChurches: 0,
+    welfareNote: null,
+    plansNote: null,
+  });
+
+  await service.fileMonthlySummary(
+    authUser({ role: Role.REGIONAL_PASTOR, regionId: "region-1", stateId: "state-acting" }),
+    "summary-acting-state",
+    { welfareNote: "Acting state welfare stable" },
+  );
+
+  assert.equal(updates.length, 1);
+  assert.equal((updates[0].data as Record<string, unknown>).filedById, "user-1");
+});
+
+test("dual-seat pastors see primary and acting own scopes plus correct incoming child scopes", async () => {
+  const prisma = {
+    zone: {
+      findMany: async () => [{ id: "zone-1", name: "Victoria Island" }],
+    },
+    state: {
+      findMany: async () => [
+        { id: "state-acting", name: "Acting State" },
+        { id: "state-other", name: "Other State" },
+      ],
+    },
+    region: { findMany: async () => [] },
+  } as unknown as PrismaService;
+  const service = new SummariesService(prisma);
+
+  const scopes = await (service as unknown as {
+    getVisibleScopeFilters(user: AuthUser): Promise<Array<Record<string, unknown>>>;
+  }).getVisibleScopeFilters(
+    authUser({ role: Role.REGIONAL_PASTOR, regionId: "region-1", stateId: "state-acting" }),
+  );
+
+  assert.deepEqual(
+    scopes.map((scope) => [scope.scopeType, scope.scopeId, scope.relation]),
+    [
+      ["REGION", "region-1", "own"],
+      ["STATE", "state-acting", "own"],
+      ["STATE", "state-other", "incoming"],
+      ["ZONE", "zone-1", "incoming"],
+    ],
+  );
+});

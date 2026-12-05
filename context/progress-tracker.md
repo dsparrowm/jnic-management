@@ -630,3 +630,11 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Zonal, State, Regional and HQ users receive their highest territorial scope; branch-only users are forbidden. Completed months only are included, with B4 filing compliance and approved-data counts made explicit.
 - Mobile Reports exposes an `Annual consolidation` entry and a year-review screen with annual totals, quarterly picture, monthly detail, dark/light readable presentation and a conference-ready plain-text share export that excludes confidential notes.
 - Backend tests 48/48 pass; API/mobile typechecks pass; Android emulator verification passed end-to-end. Detailed evidence: `context/production-readiness-critical-flows.md` item 8.
+
+### Acting-seat operational integration (2026-12-05)
+
+- B4 reminders now use seat-capable roles, so primary and acting zonal/state/regional seats are reminded consistently. A dual-seat pastor receives one notification listing each independent filing due; zonal ancestry is not mistaken for an acting state seat.
+- Added regression coverage for acting-state filing, dual-seat own/incoming review visibility, and seat-aware reminder behavior. Backend tests are 51/51 passing.
+- Added migration `20261205230000_clear_inherited_acting_seats`: on deployment it clears pre-release inherited lower scope ids that could otherwise be misread as acting seats. Real acting seats must be explicitly assigned after deployment.
+- Production prerequisite: merge/deploy the backend branch to Render. `scripts/render-build.sh` runs `prisma migrate deploy`; no production deployment has been performed from this session.
+- Android emulator verification passed end-to-end using a regional pastor with an acting Lagos State seat. Detailed evidence: `context/production-readiness-critical-flows.md` item 9.
