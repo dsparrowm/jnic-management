@@ -143,6 +143,8 @@ Example: Zonal Pastor queries reports where `branch.zoneId = user.zoneId`.
 
 Dual-scope STATE/ZONAL pastors may open their home-branch report without forward gating, and other reports in their zone/state according to rollup visibility.
 
+Primary plus acting seats: `User.role` is the person's highest/current primary office. A higher pastor may explicitly carry lower scope FKs as acting seats (for example `RESIDENT_PASTOR` + `stateId`, or `REGIONAL_PASTOR` + `stateId`/`zoneId`). Those lower seats confer the corresponding scope authority only while the FK remains assigned; they can later be cleared independently, or the person can be reassigned so the former acting seat becomes primary. Lower seats are never inferred merely from home-branch or lower-scope ancestry.
+
 `PATCH /users/:id/reassign` may only assign `ONBOARDABLE_ROLES` (not `ADMIN` or `LEAD_PASTOR`). The last active `ADMIN` cannot be deactivated.
 
 ## Background Jobs (BullMQ)

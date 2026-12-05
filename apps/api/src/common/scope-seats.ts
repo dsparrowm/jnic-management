@@ -6,6 +6,7 @@ const SCOPE_ROLES = new Set<Role>([
   Role.ZONAL_PASTOR,
   Role.STATE_PASTOR,
   Role.REGIONAL_PASTOR,
+  Role.RESIDENT_PASTOR,
 ]);
 
 // A user's role is their highest seat. Any lower scope id they carry is an
@@ -24,13 +25,17 @@ export function zonalSeatId(user: AuthUser): string | null {
 }
 
 export function stateSeatId(user: AuthUser): string | null {
-  return user.role === Role.STATE_PASTOR || user.role === Role.REGIONAL_PASTOR
+  return user.role === Role.STATE_PASTOR ||
+    user.role === Role.REGIONAL_PASTOR ||
+    user.role === Role.RESIDENT_PASTOR
     ? user.stateId
     : null;
 }
 
 export function regionalSeatId(user: AuthUser): string | null {
-  return user.role === Role.REGIONAL_PASTOR ? user.regionId : null;
+  return user.role === Role.REGIONAL_PASTOR || user.role === Role.RESIDENT_PASTOR
+    ? user.regionId
+    : null;
 }
 
 // Roles that can fill a scope's seat, widest first acting downward.
@@ -40,14 +45,20 @@ const SEAT_ROLES: Partial<Record<Role, Role[]>> = {
     Role.ZONAL_PASTOR,
     Role.STATE_PASTOR,
     Role.REGIONAL_PASTOR,
+    Role.RESIDENT_PASTOR,
   ],
   [Role.ZONAL_PASTOR]: [
     Role.ZONAL_PASTOR,
     Role.STATE_PASTOR,
     Role.REGIONAL_PASTOR,
+    Role.RESIDENT_PASTOR,
   ],
-  [Role.STATE_PASTOR]: [Role.STATE_PASTOR, Role.REGIONAL_PASTOR],
-  [Role.REGIONAL_PASTOR]: [Role.REGIONAL_PASTOR],
+  [Role.STATE_PASTOR]: [
+    Role.STATE_PASTOR,
+    Role.REGIONAL_PASTOR,
+    Role.RESIDENT_PASTOR,
+  ],
+  [Role.REGIONAL_PASTOR]: [Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR],
 };
 
 export function seatRoles(role: Role): Role[] {

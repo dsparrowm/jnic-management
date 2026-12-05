@@ -112,24 +112,31 @@ export async function resolveAndValidateOrgAssignment(
     throw new BadRequestException(structuralError);
   }
 
-  if (role === Role.REGIONAL_PASTOR) {
-    // A home branch does not make the regional pastor an acting state/zone/
-    // district pastor. Lower seats survive only when explicitly requested.
-    stateId = requestedStateId;
-    zoneId = requestedZoneId;
-    districtId = requestedDistrictId;
-  }
-
-  if (role === Role.STATE_PASTOR) {
-    // The branch may supply the required state seat, but its zone/district
-    // ancestry is not an acting seat unless one was explicitly requested.
-    zoneId = requestedZoneId ?? (requestedDistrictId ? zoneId : null);
-    districtId = requestedDistrictId;
-  }
-
-  if (role === Role.ZONAL_PASTOR && !requestedDistrictId) {
-    // A home branch's district ancestry is not an acting district seat.
-    districtId = null;
+  // A person's role is their primary/highest territorial seat. Lower scope
+  // ids are acting seats only when explicitly requested; never infer them
+  // merely from a home branch or another lower seat's ancestry. Ancestor
+  // relations remain available through the org entities themselves.
+  const levelRank = {
+    region: 2,
+    state: 3,
+    zone: 4,
+    district: 5,
+    branch: 6,
+  } as const;
+  const primaryRank: Partial<Record<Role, number>> = {
+    [Role.RESIDENT_PASTOR]: 1,
+    [Role.REGIONAL_PASTOR]: 2,
+    [Role.STATE_PASTOR]: 3,
+    [Role.ZONAL_PASTOR]: 4,
+    [Role.DISTRICT_PASTOR]: 5,
+    [Role.BRANCH_PASTOR]: 6,
+  };
+  const rank = primaryRank[role];
+  if (rank !== undefined) {
+    if (levelRank.region > rank) regionId = input.regionId?.trim() || null;
+    if (levelRank.state > rank) stateId = requestedStateId;
+    if (levelRank.zone > rank) zoneId = requestedZoneId;
+    if (levelRank.district > rank) districtId = requestedDistrictId;
   }
 
   return { regionId, stateId, zoneId, districtId, branchId };

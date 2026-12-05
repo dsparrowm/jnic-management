@@ -104,3 +104,66 @@ test("explicit lower acting seat survives alongside home branch", async () => {
   assert.equal(resolved.districtId, district.id);
   assert.equal(resolved.branchId, branch.id);
 });
+
+test("resident pastor can be assigned without a territorial seat", async () => {
+  const resolved = await resolveAndValidateOrgAssignment(prisma, Role.RESIDENT_PASTOR, {});
+
+  assert.deepEqual(resolved, {
+    regionId: null,
+    stateId: null,
+    zoneId: null,
+    districtId: null,
+    branchId: null,
+  });
+});
+
+test("resident pastor can carry an explicit acting state seat", async () => {
+  const resolved = await resolveAndValidateOrgAssignment(prisma, Role.RESIDENT_PASTOR, {
+    stateId: state.id,
+  });
+
+  assert.deepEqual(resolved, {
+    regionId: null,
+    stateId: state.id,
+    zoneId: null,
+    districtId: null,
+    branchId: null,
+  });
+});
+
+test("resident home branch does not create intermediate acting seats", async () => {
+  const resolved = await resolveAndValidateOrgAssignment(prisma, Role.RESIDENT_PASTOR, {
+    branchId: branch.id,
+  });
+
+  assert.deepEqual(resolved, {
+    regionId: null,
+    stateId: null,
+    zoneId: null,
+    districtId: null,
+    branchId: branch.id,
+  });
+});
+
+test("acting district seat does not imply an acting zonal seat", async () => {
+  const resolved = await resolveAndValidateOrgAssignment(prisma, Role.STATE_PASTOR, {
+    stateId: state.id,
+    districtId: district.id,
+  });
+
+  assert.equal(resolved.stateId, state.id);
+  assert.equal(resolved.zoneId, null);
+  assert.equal(resolved.districtId, district.id);
+});
+
+test("multiple explicit lower acting seats survive independently", async () => {
+  const resolved = await resolveAndValidateOrgAssignment(prisma, Role.REGIONAL_PASTOR, {
+    regionId: "region-1",
+    stateId: state.id,
+    zoneId: zone.id,
+  });
+
+  assert.equal(resolved.regionId, "region-1");
+  assert.equal(resolved.stateId, state.id);
+  assert.equal(resolved.zoneId, zone.id);
+});

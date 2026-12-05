@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Role } from "@repo/types";
-import type { AuthUser } from "../auth.types";
+import type { AuthUser } from "./auth.types";
 import { canActInRequiredRole } from "./guards/roles.guard";
 
 function user(overrides: Partial<AuthUser>): AuthUser {
@@ -78,6 +78,28 @@ test("non-scope roles never widen through acting seats", () => {
   );
   assert.equal(
     canActInRequiredRole(user({ role: Role.ADMIN }), Role.ADMIN),
+    true,
+  );
+});
+
+
+test("resident pastor can act only in lower seats explicitly held", () => {
+  assert.equal(
+    canActInRequiredRole(
+      user({ role: Role.RESIDENT_PASTOR, stateId: "state-1" }),
+      Role.STATE_PASTOR,
+    ),
+    true,
+  );
+  assert.equal(
+    canActInRequiredRole(user({ role: Role.RESIDENT_PASTOR }), Role.STATE_PASTOR),
+    false,
+  );
+  assert.equal(
+    canActInRequiredRole(
+      user({ role: Role.RESIDENT_PASTOR, zoneId: "zone-1" }),
+      Role.ZONAL_PASTOR,
+    ),
     true,
   );
 });

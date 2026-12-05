@@ -561,6 +561,15 @@ Per the governing documents, the HR directorate (not the admin) owns recruitment
 - Access: admin, HR leadership, Records and Appraisal desk head/deputy.
 - `GET /appraisals/counts` — non-identifying totals ("Appraisals completed" feeds D-report fields); `GET /appraisals/my-access` drives mobile visibility; `/appraisals` screen + HR desk entry.
 
+
+### Primary + acting territorial seats (2026-12-05)
+
+- `User.role` remains the primary/highest office; explicit lower scope FKs are acting seats and may be cleared independently later.
+- Resident Pastor is modeled as the Assistant General Overseer/HQ pastor above Regional Pastor. A resident pastor may carry explicit acting regional/state/zonal/district seats; no seat is inferred merely from ancestry.
+- Org assignment resolution now strips unrequested lower acting seats across the hierarchy, so an acting district seat does not imply an acting zonal seat and a home branch does not imply intermediate seats.
+- `RolesGuard`, report/summary/dashboard scope helpers, scope-seat queries, weekly-report submission with an assigned home branch, and chat room sync recognize resident pastors acting downward only when the explicit scope FK is present.
+- Added unit coverage for resident without territory, resident + acting state, resident home branch, independent multiple lower seats, and non-implied intermediate seats.
+
 ### Home-branch scope fix (2026-12-04)
 
 - Optional home branches no longer populate lower acting seats merely through branch ancestry: zonal pastors keep `districtId` null unless explicitly seated there, state pastors keep zone/district seats null unless explicitly seated, and regional pastors retain an optional `branchId` without lower seats.

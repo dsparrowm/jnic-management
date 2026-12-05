@@ -17,7 +17,7 @@ export function canActInRequiredRole(user: AuthUser, requiredRole: Role): boolea
   if (requiredRole === Role.DISTRICT_PASTOR) {
     return (
       Boolean(user.districtId) &&
-      [Role.DISTRICT_PASTOR, Role.ZONAL_PASTOR, Role.STATE_PASTOR, Role.REGIONAL_PASTOR].includes(
+      [Role.DISTRICT_PASTOR, Role.ZONAL_PASTOR, Role.STATE_PASTOR, Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR].includes(
         user.role,
       )
     );
@@ -25,11 +25,11 @@ export function canActInRequiredRole(user: AuthUser, requiredRole: Role): boolea
   if (requiredRole === Role.ZONAL_PASTOR) {
     return (
       Boolean(user.zoneId) &&
-      [Role.ZONAL_PASTOR, Role.STATE_PASTOR, Role.REGIONAL_PASTOR].includes(user.role)
+      [Role.ZONAL_PASTOR, Role.STATE_PASTOR, Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR].includes(user.role)
     );
   }
   if (requiredRole === Role.STATE_PASTOR) {
-    return Boolean(user.stateId) && [Role.STATE_PASTOR, Role.REGIONAL_PASTOR].includes(user.role);
+    return Boolean(user.stateId) && [Role.STATE_PASTOR, Role.REGIONAL_PASTOR, Role.RESIDENT_PASTOR].includes(user.role);
   }
   return false;
 }

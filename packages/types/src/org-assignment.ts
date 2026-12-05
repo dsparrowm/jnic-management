@@ -25,6 +25,7 @@ const PASTOR_ROLES = new Set<Role>([
 ]);
 
 export const WEEKLY_REPORT_SUBMITTER_ROLES: Role[] = [
+  Role.RESIDENT_PASTOR,
   Role.REGIONAL_PASTOR,
   Role.STATE_PASTOR,
   Role.ZONAL_PASTOR,
@@ -69,6 +70,7 @@ export function requiresBranchId(role: Role): boolean {
  */
 export function allowsOptionalBranch(role: Role): boolean {
   return (
+    role === Role.RESIDENT_PASTOR ||
     role === Role.REGIONAL_PASTOR ||
     role === Role.STATE_PASTOR ||
     role === Role.ZONAL_PASTOR ||
@@ -88,9 +90,9 @@ export function validateOrgAssignmentStructure(
   const districtId = input.districtId?.trim() || null;
   const branchId = input.branchId?.trim() || null;
 
-  if (role === Role.MEMBER) {
-    // Directorate-only member: no territorial seat required; an optional
-    // branch pins the service unit they coordinate.
+  if (role === Role.MEMBER || role === Role.SENIOR_PASTOR || role === Role.RESIDENT_PASTOR) {
+    // HQ pastors and directorate-only members have no required territorial
+    // seat. Lower scope ids on a resident pastor are explicit acting seats.
     return null;
   }
 
